@@ -68,6 +68,11 @@ FIGURES = [
     ("lift:plan.fuel_lb_per_gal", "Fuel weight", "lb a gallon"),
     ("lift:ports.rate_st_per_day.*", "Port rate, {key} harbor", "short tons a day"),
     ("lift:airfields.working_mog.*", "Working MOG, {key}", "aircraft at once"),
+    ("lift:road.detour_factor", "Road distance over straight-line distance", "times"),
+    ("lift:road.trucks", "On hand, trucks", "trucks"),
+    ("lift:road.truck_payload_st", "Load of one truck", "short tons"),
+    ("lift:road.turn_hours", "Truck loading and unloading, each round trip", "hours"),
+    ("lift:road.coast_snap_nm", "Furthest a port may sit off the land outline", "nm"),
     ("air:aircraft.*.payload_st", "Maximum payload, {name}", "short tons"),
     ("air:aircraft.*.range_nm", "Range with that payload, {name}", "nm"),
     ("air:aircraft.*.cruise_kt", "Cruise speed, {name}", "knots"),
@@ -76,7 +81,7 @@ FIGURES = [
     ("air:handling.ship_port_days", "Time in each port, ships", "days"),
     ("air:handling.airfield_hours", "Time at each airfield, cargo", "hours"),
     ("air:handling.refuel_stop_hours", "Refuelling stop", "hours"),
-    ("air:handling.road_kt", "Road speed, port to airfield", "knots"),
+    ("air:handling.road_kt", "Road speed", "knots"),
     ("air:airfields.max_road_nm", "Furthest airfield from a port", "nm"),
     ("movement:carriers.*.knots", "Sailing speed, {label}", "knots"),
     ("movement:handover.window_nm", "Handover backup window", "nm"),
@@ -105,6 +110,8 @@ class Store:
         self._rules = {}
         self._csv = {}
         self._figs = None
+        self._land = None
+        self.land_file = os.path.join(root, "web", "land-50m.json")
 
     # ------------------------------------------------------------ reading
     def rules_path(self, name):
@@ -121,11 +128,22 @@ class Store:
     def ref_path(self, *parts):
         return os.path.join(self.ref_dir, *parts)
 
+    def land(self):
+        """The land outline (land.py), for whether two places are joined by land."""
+        if self._land is None:
+            from land import Land
+            self._land = Land.load(self.land_path(), self.rules("lift")["road"]["coast_snap_nm"])
+        return self._land
+
+    def land_path(self):
+        return self.land_file
+
     def input_files(self):
         """Every file the planner reads, for a report's record of its inputs."""
         return ([self.ref_path("nodes", n) for n in ("ports.csv", "airfields.csv", "passages.csv")]
                 + [self.rules_path(n) for n in RULE_FILES]
-                + [os.path.join(self.rules_dir, n) for n in ("port_overrides.csv", "port_rates.csv")])
+                + [os.path.join(self.rules_dir, n) for n in ("port_overrides.csv", "port_rates.csv")]
+                + [self.land_path()])
 
     def _rows(self, path):
         if path not in self._csv:
@@ -306,6 +324,14 @@ class Store:
             for t, x in _public(lift[kind]).items():
                 if not (x.get("name") and x.get("short")):
                     out.append("lift_rules.json: %s %s needs a name and a short name." % (kind, t))
+        road = lift.get("road", {})
+        for k, low in (("detour_factor", 1), ("trucks", 0), ("truck_payload_st", 0), ("turn_hours", 0),
+                       ("coast_snap_nm", 0)):
+            v = road.get(k)
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or v < low:
+                out.append("lift_rules.json: road.%s must be a number of at least %s." % (k, low))
+        if not os.path.exists(self.land_path()):
+            out.append("The land outline %s is missing." % self.land_path())
         owner = {}
         for t, s in ships.items():
             if s["carrier"] not in carriers:

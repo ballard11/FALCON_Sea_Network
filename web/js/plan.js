@@ -72,7 +72,7 @@ const changeLabel = x => x.kind === "mode" ? `Class ${x.class} → ${x.to === "s
 function whatIfChanges() {
   if (cur === base) return [];
   const t = turns[cur], b = turns[base], why = t.why || {}, out = [];
-  const src = k => why[k] === "tested" ? "From Every change tested" : "";
+  const src = k => why[k] === "tested" ? "From Every change tested" : why[k] === "sea_air" ? "From Sea vs air" : "";
   const redo = () => { picked = null; setMode(null); drawAreas(); go(); };
   for (const c of meta.classes) {
     const m = modeOf(t, c.id), bm = modeOf(b, c.id);
@@ -206,25 +206,14 @@ function renderPlan() {
   h += `</tbody></table>`;
 
   // 5. Figures used
-  const figs = [...r.figures].sort((a, b) => a.label.localeCompare(b.label));
-  const n = s => figs.filter(f => f.source.status === s).length;
-  const counts = ["sourced", "unverified", "illustrative"].filter(n).map(s => `${n(s)} ${s}`).join(", ");
+  const extra = [];
   const sea = rows.find(i => i.c.available && i.c.mode === "sea");
-  h += `<details class="figs"${figsOpen ? " open" : ""}><summary>${sec(`Figures used (${figs.length})`, counts)}</summary>`;
-  h += `<table class="tb"><thead><tr><th>Figure</th><th class="r">Value</th><th class="r">Status</th></tr></thead><tbody>`;
   if (sea) {
     const f = seaFacts(r, sea.c);
-    h += `<tr><td>Sea route, ${esc(byId[currentFrom].name)} → ${esc(byId[currentTo].name)}${f.via.length ? ` via ${esc(f.via.join(", "))}` : ""}</td><td class="r">${fmt(f.nm)} nm</td><td class="r"><span class="tag computed">computed</span></td></tr>`;
+    extra.push([`Sea route, ${byId[currentFrom].name} → ${byId[currentTo].name}${f.via.length ? ` via ${f.via.join(", ")}` : ""}`, `${fmt(f.nm)} nm`, "computed"]);
   }
-  for (const [p, rate] of Object.entries(r.port_rates || {}))
-    h += `<tr><td>Port rate, ${esc(byId[p].name)}</td><td class="r">${fmt(rate)} short tons a day</td><td class="r"><span class="tag whatif">what-if</span></td></tr>`;
-  for (const f of figs) {
-    const unit = f.value === 1 ? f.unit.replace(/s$/, "").replace(/s (a|at|per) /, " $1 ") : f.unit;
-    const v = Array.isArray(f.value) ? `${f.value.length} listed` : typeof f.value === "number" ? `${fmt(f.value, f.value % 1 ? 2 : 0)} ${unit}` : `${f.value} ${unit}`;
-    const tag = `<span class="tag ${f.source.status}" title="${esc(f.source.source + (f.source.checked ? ` (checked ${f.source.checked})` : ""))}">${STATUS_TEXT[f.source.status]}</span>`;
-    h += `<tr><td>${esc(f.label)}</td><td class="r">${esc(v.trim())}</td><td class="r">${f.source.url ? `<a href="${esc(f.source.url)}" target="_blank" rel="noopener">${tag}</a>` : tag}</td></tr>`;
-  }
-  h += `</tbody></table><div class="tnote">Hover a status for its source. Change a figure in cargo/*.json; falcon_data.py checks every file when the server starts.</div></details>`;
+  for (const [p, rate] of Object.entries(r.port_rates || {})) extra.push([`Port rate, ${byId[p].name}`, `${fmt(rate)} short tons a day`, "whatif"]);
+  h += figuresBlock(r.figures, extra);
 
   el("plan").innerHTML = h;
   el("csum").textContent = "";
@@ -243,12 +232,31 @@ function renderPlan() {
 }
 let figsOpen = false;
 
+// The figures an answer rests on, folded away: each with its value and status, the status linking to its
+// source. extra: [label, value, "computed" | "whatif"] rows that aren't data-file figures.
+function figuresBlock(figures, extra) {
+  const figs = [...figures].sort((a, b) => a.label.localeCompare(b.label));
+  const n = s => figs.filter(f => f.source.status === s).length;
+  const counts = ["sourced", "unverified", "illustrative"].filter(n).map(s => `${n(s)} ${s}`).join(", ");
+  let h = `<details class="figs"${figsOpen ? " open" : ""}><summary>${sec(`Figures used (${figs.length})`, counts)}</summary>`;
+  h += `<table class="tb"><thead><tr><th>Figure</th><th class="r">Value</th><th class="r">Status</th></tr></thead><tbody>`;
+  for (const [label, value, kind] of extra)
+    h += `<tr><td>${esc(label)}</td><td class="r">${esc(value)}</td><td class="r"><span class="tag ${kind}">${kind === "whatif" ? "what-if" : kind}</span></td></tr>`;
+  for (const f of figs) {
+    const unit = f.value === 1 ? f.unit.replace(/s$/, "").replace(/s (a|at|per) /, " $1 ") : f.unit;
+    const v = Array.isArray(f.value) ? `${f.value.length} listed` : typeof f.value === "number" ? `${fmt(f.value, f.value % 1 ? 2 : 0)} ${unit}` : `${f.value} ${unit}`;
+    const tag = `<span class="tag ${f.source.status}" title="${esc(f.source.source + (f.source.checked ? ` (checked ${f.source.checked})` : ""))}">${STATUS_TEXT[f.source.status]}</span>`;
+    h += `<tr><td>${esc(f.label)}</td><td class="r">${esc(v.trim())}</td><td class="r">${f.source.url ? `<a href="${esc(f.source.url)}" target="_blank" rel="noopener">${tag}</a>` : tag}</td></tr>`;
+  }
+  return h + `</tbody></table><div class="tnote">Hover a status for its source. Change a figure in cargo/*.json; falcon_data.py checks every file when the server starts.</div></details>`;
+}
+
 // How the picked cell's days are built: each leg, then the handling time, then the lift and what it waits on.
 function renderDetail() {
   const box = el("detail"), r = cmp;
   const x = picked && r.rows.find(y => y.class === picked.cls), c = x && x.cells[picked.col];
   if (!c) {
-    box.innerHTML = `<div class="dim">Click a class${lens === "plan" ? "" : " cell"} to see its legs on the map and how its days are built.</div>`;
+    box.innerHTML = lens === "plan" || openCol ? `<div class="dim">Click a class to see its legs on the map and how its days are built.</div>` : "";
     return;
   }
   const col = r.columns.find(k => k.id === picked.col);
@@ -263,7 +271,7 @@ function renderDetail() {
              `${fmt(L.days, 1)} days at ${meta.knots[L.carrier]} kt${L.passages.length ? `, via ${esc(L.passages.join(", "))}` : ""}`;
     }
     moving += L.hours / 24;
-    if (L.mode === "road") return `<span class="dim">Road: ${esc(L.from_name)} → ${esc(L.to_name)}, ${fmt(L.length_nm)} nm</span>`;
+    if (L.mode === "road") return `<span class="dim">Road: ${esc(L.from_name)} → ${esc(L.to_name)}, ${fmt(L.length_nm)} nm, ${fmt(L.hours, 1)} hours</span>`;
     air = true;
     return `<b class="${L.carrier}">${who}</b> flight (${esc(L.aircraft)}): ${esc(L.from_name)} → ${esc(L.to_name)}, ${fmt(L.length_nm)} nm, ` +
            `${fmt(L.hours, 1)} hours${L.stops.length ? `, refuelling at ${esc(L.stops.join(", "))}` : ""}`;
@@ -279,7 +287,6 @@ function renderDetail() {
                             : `Lift: ${L.count} ${esc(L.name)}, ${fmt(L.planning_payload_st)} short tons a sortie, ${fmt(L.sorties)} sorties${shared}.`) +
          (c.limit ? ` Waits on ${esc(limitText(c.limit))}.` : " One load does it: nothing makes it wait.") + `</div>`;
   }
-  if (c.alt) h += `<div class="dim">By ${MODE_TEXT[c.alt.mode]}: all in ${c.alt.closure != null ? "D+" + fmt(c.alt.closure, 1) : "can't, with the lift on hand"}.</div>`;
   if (c.why) h += `<div class="dim">${esc(c.why)}</div>`;
   const flags = c.flags.filter(f => f.level !== "note");
   if (flags.length) h += `<ul>${flags.map(f => `<li><span class="pill ${f.level}">${f.level}</span> ${esc(f.text)}</li>`).join("")}</ul>`;

@@ -81,11 +81,13 @@ const legPath = (leg, width = leg.mode === "road" ? 2 : 3.5, opacity = .95) =>
     "stroke-dasharray": leg.mode === "air" ? "9 6" : "none",
     "stroke-linecap": "round", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" });
 
-// The cells the map is showing: the picked cell, else the hovered class's row, else none (everything shows).
+// The cells the map is showing: the picked cell, else the open option's cells, else the hovered class's
+// row, else none (everything shows).
 function focusCells() {
   if (!cmp) return null;
   const row = c => cmp.rows.find(r => r.class === c);
   if (picked && row(picked.cls)) return [row(picked.cls).cells[picked.col]];
+  if (cmp.lens !== "plan" && openCol) return cmp.rows.map(r => r.cells[openCol]).filter(c => c && c.available);
   if (hoverRow && row(hoverRow)) return Object.values(row(hoverRow).cells);
   return null;
 }

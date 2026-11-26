@@ -20,9 +20,16 @@ same seed makes the same cases.
 3. Plan (comparisons.py): the last ton of the plan is the latest class; every
    single change is listed, and each says what applying it gives; capacity
    used agrees with the limit; every figure shown has a source.
-4. Data (falcon_data.py): the files pass their own check, and a file broken
-   on purpose (a figure without a source, a bad status, classes that disagree)
-   is caught.
+4. Side by side (Sea vs air, Nearby ports): each column is a whole plan, so
+   the Plan column and the destination column give the Plan's own answer; a
+   column's last ton is its latest class; every road joins two places on the
+   same landmass; a nearby port's sea cargo goes on by road to the destination,
+   or can't go at all when there's no land between; fewer trucks are never
+   sooner. Known places: Manila and Subic Bay are joined by land, Busan and
+   Subic Bay aren't.
+5. Data (falcon_data.py): the files pass their own check, an unbroken copy
+   passes, and a file broken on purpose (a figure without a source, a bad
+   status, classes that disagree, a bad road figure) is caught.
 
 Exits 1 if any check fails, listing up to three examples of each.
 """
@@ -212,6 +219,63 @@ def plan(C, rng, moves, pool):
                 "%s: %s" % (tag, sorted(rates - {f["id"] for f in out["figures"]})))
 
 
+def sides(C, rng, moves, pool):
+    land = falcon_data.STORE.land()
+    for a, b, joined in (("WPI-58370", "WPI-58395", True), ("WPI-58320", "WPI-58395", True),
+                         ("WPI-60390", "WPI-58395", False)):
+        C.check("sides", "known places are joined by land, or not", land.connected(G.coords[a], G.coords[b]) == joined,
+                "%s, %s" % (G.ports[a]["name"], G.ports[b]["name"]))
+    for _ in range(moves):
+        o, d = rng.sample(pool, 2)
+        cargo = [dict(c, short_tons=c["short_tons"] * rng.choice([1, 5])) for c in P.default_cargo()]
+        raw_wez = [area_near(rng, o, d)] if rng.random() < 0.4 else []
+        tag = "%s -> %s" % (G.ports[o]["name"], G.ports[d]["name"])
+        s = lambda: scenario(o, d, cargo, (), raw_wez)
+        plan = comparisons.compare(P, "plan", s())
+        mode, pod = comparisons.compare(P, "mode", s()), comparisons.compare(P, "pod", s())
+        C.check("sides", "the Plan column is the Plan", mode["columns"][0]["last"] == plan["last"],
+                "%s: %s against %s" % (tag, mode["columns"][0]["last"], plan["last"]))
+        C.check("sides", "the destination column is the Plan", pod["columns"][0]["last"] == plan["last"],
+                "%s: %s against %s" % (tag, pod["columns"][0]["last"], plan["last"]))
+        total = sum(c["short_tons"] for c in cargo)
+        for name, r in (("mode", mode), ("pod", pod)):
+            for col in r["columns"]:
+                cs = [row["cells"][col["id"]] for row in r["rows"]]
+                days = [c["closure"] for c in cs]
+                last = None if any(x is None for x in days) else max(days)
+                C.check("sides", "a column's last ton is its latest class", col["last"] == last,
+                        "%s %s %s: %s against %s" % (tag, name, col["label"], col["last"], last))
+                if all(c["available"] for c in cs):
+                    C.check("sides", "a column carries all the cargo", col["tons"]["sea"] + col["tons"]["air"] == total,
+                            "%s %s %s: %s" % (tag, name, col["label"], col["tons"]))
+                C.check("sides", "a limit is fields, not words", col["limit"] is None or "kind" in col["limit"],
+                        "%s %s %s" % (tag, name, col["label"]))
+            for k, leg in r["legs"].items():
+                if leg["mode"] == "road":
+                    C.check("sides", "every road joins two places on the same landmass",
+                            land.connected(leg["line"][0], leg["line"][-1]), "%s %s: %s" % (tag, name, k))
+        for col in pod["columns"][1:]:
+            sea = [row["cells"][col["id"]] for row in pod["rows"]]
+            sea = [c for c in sea if c["available"] and c["mode"] == "sea"]
+            on = col["onward"]
+            if on and on["reachable"]:
+                ok = all(pod["legs"][c["legs"][-1]]["mode"] == "road" and pod["legs"][c["legs"][-1]]["to"] == d for c in sea)
+                C.check("sides", "a nearby port's sea cargo goes on by road to the destination", ok,
+                        "%s %s" % (tag, col["label"]))
+            elif on:
+                C.check("sides", "with no way on by land, no sea cargo gets there", not sea, "%s %s" % (tag, col["label"]))
+        saved = L.road["trucks"]
+        L.road["trucks"] = max(1, saved // 4)
+        try:
+            fewer = comparisons.compare(P, "pod", s())
+        finally:
+            L.road["trucks"] = saved
+        for a, b in zip(pod["columns"], fewer["columns"]):
+            if a["last"] is not None and b["last"] is not None:
+                C.check("sides", "fewer trucks are never sooner", b["last"] >= a["last"] - 1e-9,
+                        "%s %s: %s then %s" % (tag, a["label"], a["last"], b["last"]))
+
+
 def data(C, rng, moves, pool):
     """The data files pass their own check, and files broken on purpose don't."""
     C.check("data", "the data files have no problems", not falcon_data.STORE.problems(),
@@ -230,9 +294,11 @@ def data(C, rng, moves, pool):
         ("a source for a field that isn't there", "lift_rules.json",
          lambda r: r["ports"]["_sources"].update(rate_per_hour={"status": "illustrative", "source": "x"})),
         ("a rate of zero", "lift_rules.json", lambda r: r["ports"]["rate_st_per_day"].update(Large=0)),
+        ("a road shorter than the straight line", "lift_rules.json", lambda r: r["road"].update(detour_factor=0.5)),
+        ("a truck count that isn't a number", "lift_rules.json", lambda r: r["road"].update(trucks="many")),
     ]
     src = falcon_data.STORE
-    for name, fname, breaker in breaks:
+    for name, fname, breaker in [("nothing (the copy itself)", "lift_rules.json", lambda r: None)] + breaks:
         with tempfile.TemporaryDirectory() as tmp:
             os.makedirs(os.path.join(tmp, "cargo"))
             for f in os.listdir(src.rules_dir):
@@ -244,8 +310,11 @@ def data(C, rng, moves, pool):
             with open(os.path.join(tmp, "cargo", fname), "w", encoding="utf-8") as f:
                 json.dump(rules, f)
             st = falcon_data.Store(tmp)
-            st.ref_dir = src.ref_dir                     # the reference data isn't copied: it isn't broken
-            C.check("data", "a file broken on purpose is caught", bool(st.problems()), name)
+            st.ref_dir, st.land_file = src.ref_dir, src.land_file   # reference data isn't copied: it isn't broken
+            if name.startswith("nothing"):
+                C.check("data", "an unbroken copy has no problems", not st.problems(), "; ".join(st.problems()[:3]))
+            else:
+                C.check("data", "a file broken on purpose is caught", bool(st.problems()), name)
 
 
 def main():
@@ -262,7 +331,7 @@ def main():
     C = Checks()
     started = time.perf_counter()
     for name, part, pool in (("planner", planner, region), ("closure", closure, region_big), ("plan", plan, region_big),
-                             ("data", data, None)):
+                             ("sides", sides, region_big), ("data", data, None)):
         t = time.perf_counter()
         part(C, rng, a.moves, pool)
         print("  %-8s %5d checks, %d failed  (%.0f s)" % (name, C.ran[name], sum(v for (p, _), v in C.failed.items() if p == name),

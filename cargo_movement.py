@@ -423,7 +423,8 @@ class CargoPlanner:
             for p in ports:
                 if tried == 8:                # the nearest few with an airfield
                     break
-                if self.air.nearest(g.coords[p], runway, reach, denial)[0] is None:
+                if self.air.nearest(g.coords[p], runway, reach, denial,
+                                    ok=lambda f: STORE.land().connected(g.coords[p], self.air.coords[f]))[0] is None:
                     continue
                 tried += 1
                 key = (rule, p, inbound)
@@ -481,7 +482,10 @@ class CargoPlanner:
                            hd["refuel_stop_hours"])
 
         def road_clear(port, field, areas):
-            """The road leg is a straight line; it may not pass through an area either."""
+            """The road leg is a straight line. Port and airfield must be on the same landmass
+            (land.py), and the line may not pass through an area."""
+            if not STORE.land().connected(self.g.coords[port], air.coords[field]):
+                return False
             if not areas:
                 return True
             pts = densify([self.g.coords[port], air.coords[field]], 2.0)

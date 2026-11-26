@@ -84,5 +84,20 @@
     "_note": "Working MOG: aircraft an airfield can load or unload at once, by OurAirports type. Sorties a day = working MOG x 24 / ground hours.",
     "working_mog": {"large_airport": 4, "medium_airport": 2},
     "_sources": {"working_mog": {"status": "illustrative", "source": "Chosen for the demo"}}
+  },
+  "road": {
+    "_note": "Going on by land from a port of debarkation to the destination. Both must be on the same landmass (land.py), a port up to coast_snap_nm off the land outline counting as on it. Road distance = straight line x detour_factor, driven at air_rules.json handling.road_kt. Trucks shuttle between the two: a round trip is the drive both ways plus turn_hours, so the road moves trucks x truck_payload_st x round trips a day.",
+    "detour_factor": 1.3,
+    "trucks": 100,
+    "truck_payload_st": 20,
+    "turn_hours": 4,
+    "coast_snap_nm": 10,
+    "_sources": {
+      "detour_factor": {"status": "unverified", "source": "Road circuity factors (road distance over straight-line distance) by country are in Ballou, Rahardja and Sakai, 'Selected country circuity factors for road travel distance estimation', Transportation Research Part A 36(9), 843-848 (2002). The abstract was read; 1.3 is not checked against the paper's table (subscription only).", "url": "https://iaorifors.com/paper/42058", "checked": "2026-11-25"},
+      "trucks": {"status": "illustrative", "source": "Chosen for the demo"},
+      "truck_payload_st": {"status": "illustrative", "source": "Chosen for the demo"},
+      "turn_hours": {"status": "illustrative", "source": "Chosen for the demo"},
+      "coast_snap_nm": {"status": "illustrative", "source": "Chosen for the demo"}
+    }
   }
 }

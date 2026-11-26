@@ -24,7 +24,13 @@ longest of the waits that more cargo, and lift that isn't there yet, bring:
              first ship's arrival;
     by air:  the remaining sorties, flown at the lowest of what the aircraft
              there so far and the working MOG at each end can handle a day.
-             Aircraft join as they reach the loading airfield.
+             Aircraft join as they reach the loading airfield;
+    on by land: when a sea cell lands at a port short of the destination (its
+             "onward": {"from", "to", "nm", "hours"}, see comparisons.by_port),
+             trucks shuttle the cargo on. The road works like a port: all the
+             cargo landed there, at the trucks' short tons a day (lift_rules.json
+             "road"), from the first ship's arrival. The cell's "days" already
+             includes one drive.
 
 Classes that use the same ship type (or aircraft) on the same legs share it:
 their tons are pooled. A port or airfield works all the cargo through it, so
@@ -42,6 +48,7 @@ None when nothing makes it wait):
     {"kind": "mog", "place", "type", "name", "sorties_per_day"}    an airfield's working MOG
     {"kind": "aircraft_arriving", "type", "name", "at", "from": [places]}
     {"kind": "no_aircraft", "type", "name"}
+    {"kind": "road", "from", "to", "demand_st", "rate_st_per_day", "trucks"}   trucking on from the port
 
 close() returns, for each column, what it used: "usage" (each port's work and
 each pool of ships or aircraft, with the days it takes) and "figures" (the ids
@@ -73,6 +80,7 @@ class Lift:
         self.normal_mode = _public(rules["plan"]["normal_mode"])
         self.fuel_lb_per_gal = rules["plan"]["fuel_lb_per_gal"]
         self.mog = rules["airfields"]["working_mog"]
+        self.road = _public(rules["road"])
 
     @classmethod
     def load(cls, store=STORE):
@@ -113,7 +121,13 @@ class Lift:
                 "aircraft": {t: {k: a[k] for k in ("name", "short", "planning_payload_st", "ground_hours", "count")}
                              for t, a in self.aircraft.items()},
                 "port_rate_st_per_day": self.port_rate, "working_mog": self.mog,
-                "normal_mode": self.normal_mode, "fuel_lb_per_gal": self.fuel_lb_per_gal}
+                "normal_mode": self.normal_mode, "fuel_lb_per_gal": self.fuel_lb_per_gal, "road": self.road}
+
+    def road_rate(self, hours_one_way):
+        """Short tons a day the trucks move between two places this many hours' drive apart: (rate, round trips a day)."""
+        r = self.road
+        trips = 24 / (2 * hours_one_way + r["turn_hours"])
+        return r["trucks"] * r["truck_payload_st"] * trips, trips
 
     # ------------------------------------------------------------------ close
     def close(self, P, columns, legs, lift=None, closed=None, port_rates=None):
@@ -159,12 +173,14 @@ class Lift:
     def _close_sea(self, P, entries, legs, groups, closed, arrivals, whatif, u):
         hd = P.air_rules["handling"]["ship_port_days"]
         ports = P.g.ports
-        at_origin, at_goal, pools = {}, {}, {}
+        at_origin, at_goal, on_road, pools = {}, {}, {}, {}
         for cid, tons, c in entries:
             sea = [legs[k] for k in c["legs"] if legs[k]["mode"] == "sea"]
             o, d = sea[0]["from"], sea[-1]["to"]
             at_origin[o] = at_origin.get(o, 0) + (tons or 0)
             at_goal[d] = at_goal.get(d, 0) + (tons or 0)
+            if c.get("onward"):
+                on_road[d] = on_road.get(d, 0) + (tons or 0)
             pools.setdefault((self.ship_for[cid], tuple(c["legs"])), []).append((cid, tons, c, sea, o, d))
         if entries:
             u["figures"].add("air:handling.ship_port_days")
@@ -177,6 +193,21 @@ class Lift:
                 u["usage"].append({"kind": "port", "port_id": p, "place": ports[p]["name"], "work": work,
                                    "demand_st": total, "rate_st_per_day": rate, "figure": fid,
                                    "days": round(total / rate, 1)})
+        trucking = {}
+        for cid, tons, c in entries:
+            on = c.get("onward")
+            if on and on["from"] not in trucking:
+                rate, trips = self.road_rate(on["hours"])
+                trucking[on["from"]] = rate
+                u["figures"].update(["lift:road.detour_factor", "lift:road.trucks", "lift:road.truck_payload_st",
+                                     "lift:road.turn_hours", "air:handling.road_kt"])
+                total = on_road[on["from"]]
+                u["usage"].append({"kind": "road", "from_id": on["from"], "to_id": on["to"],
+                                   "place": ports[on["from"]]["name"], "to": ports[on["to"]]["name"],
+                                   "nm": on["nm"], "hours": on["hours"], "trucks": self.road["trucks"],
+                                   "truck_payload_st": self.road["truck_payload_st"],
+                                   "round_trips_per_day": round(trips, 1), "demand_st": total,
+                                   "rate_st_per_day": round(rate), "days": round(total / rate, 1)})
         for (stype, _), members in pools.items():
             ship = self.ships[stype]
             tons = sum(m[1] or 0 for m in members)
@@ -218,9 +249,14 @@ class Lift:
             port = lambda total, own, rate: max(max(0.0, (total - rate * hd) / rate),
                                                 first_in + max(0.0, (own - rate * hd) / rate))
             waits = {"ships": last, "origin": port(at_origin[o], tons, r_o), "goal": port(at_goal[d], tons, r_d)}
+            work_of = {"origin": (at_origin[o], r_o), "goal": (at_goal[d], r_d)}
+            if c0.get("onward"):
+                r_t = trucking[d]
+                waits["onward"] = port(on_road[d], tons, r_t)
+                work_of["onward"] = (on_road[d], r_t)
             key = max(waits, key=waits.get)
             late_ships = first_in > 0 and key != "ships" and waits[key] > max(
-                0.0, ((at_origin[o] - r_o * hd) / r_o) if key == "origin" else (at_goal[d] - r_d * hd) / r_d)
+                0.0, (work_of[key][0] - work_of[key][1] * hd) / work_of[key][1])
             limit = None
             if waits[key] > 0:
                 if (key == "ships" and loads <= count) or late_ships:
@@ -228,6 +264,10 @@ class Lift:
                              "from": sorted({came for t, came in fleet[:loads] if came})}
                 elif key == "ships":
                     limit = {"kind": "ships", "type": stype, "name": ship["name"], "count": count, "loads": loads}
+                elif key == "onward":
+                    limit = {"kind": "road", "from": ports[d]["name"], "to": ports[c0["onward"]["to"]]["name"],
+                             "demand_st": on_road[d], "rate_st_per_day": round(trucking[d]),
+                             "trucks": self.road["trucks"]}
                 else:
                     p, rate, work_ = (o, r_o, "loading") if key == "origin" else (d, r_d, "discharging")
                     limit = {"kind": "port", "port_id": p, "place": ports[p]["name"], "work": work_,

@@ -227,7 +227,8 @@ route, `extra_nm`, and `blocked` with a reason when no route is possible.
 |---|---|
 | `neo4j-datamodel/` | The data, ready to load into Neo4j. Start with `START_HERE.md`. |
 | `falcon_data.py` | The data layer: the one place that reads data files, gives each planning figure its source, and checks the files agree. `python falcon_data.py` checks them |
-| `lift.py`, `comparisons.py` | Closure (when the last ton arrives, with the lift on hand) and the planner screen's views: Plan, Sea vs air, Nearby ports |
+| `lift.py`, `comparisons.py` | Closure (when the last ton arrives, with the lift on hand) and the planner screen's views: Plan, Sea vs air, Nearby ports. Sea vs air and Nearby ports are the Plan run once per option |
+| `land.py` | Which landmass a place is on (Natural Earth 1:50m), so cargo only goes on by road between places joined by land |
 | `sea_routing.py` | Shortest path (A*), Yen's K shortest, and distinct corridors |
 | `server.py` | A small web server for the map |
 | `web/` | The map page, with d3-geo and the Natural Earth coastline |
@@ -249,12 +250,14 @@ There are two kinds of data, kept apart on purpose:
 | Kind | What | Where | Changed by |
 |---|---|---|---|
 | Reference data | Ports, airfields, runways, sea lanes, passages | `neo4j-datamodel/` (the Neo4j data model; the app reads its CSV export) | Rebuilding the package from NGA, OurAirports and Eurostat |
-| Planning factors | Ship and aircraft types, payloads, port rates, allowances, which class flies | `cargo/*.json`, `cargo/port_rates.csv` | Editing one line; no code change |
+| Planning factors | Ship and aircraft types, payloads, port rates, trucks and road detour, allowances, which class flies | `cargo/*.json`, `cargo/port_rates.csv` | Editing one line; no code change |
 
 The app doesn't need a running Neo4j database: routing with closures runs in
-memory (see `neo4j-datamodel/README.md`, "Sea routing"). No module opens a data
-file itself; each asks `falcon_data.STORE`, so reading from a Neo4j database
-instead means writing one store with the same methods.
+memory (see `neo4j-datamodel/README.md`, "Sea routing"). Planning factors and the
+land outline are read only through `falcon_data.STORE`, so reading from a Neo4j
+database instead means writing one store with the same methods. Not yet: the sea
+network, airfields and port capability files are still opened by their own
+modules (`sea_routing.py`, `air_routing.py`, `cargo_capability.py`).
 
 Every planning figure has a source, under `"_sources"` in the block that holds it:
 `{"status", "source", "url", "checked"}`. The status is `sourced` (read from a
@@ -271,7 +274,7 @@ Plan view lists the figures each answer rests on, with their status.
 | Airfields and runways | [OurAirports](https://ourairports.com/data/) | Public domain |
 | Aircraft figures | [Boeing freighters](https://www.boeing.com/commercial/freighters) and US Air Force C-17 fact sheets; see `cargo/air_rules.json` | |
 | Shipping-lane network | [Eurostat searoute, MARNET network](https://github.com/eurostat/searoute), via [searoute-ts](https://github.com/mayurrawte/searoute-ts) | [EUPL-1.2](https://spdx.org/licenses/EUPL-1.2.html) |
-| Coastline (map only) | [Natural Earth](https://www.naturalearthdata.com/) 1:50m land | Public domain |
+| Coastline (map, and which places are joined by land) | [Natural Earth](https://www.naturalearthdata.com/) 1:50m land | Public domain |
 | Map libraries | [d3-geo, d3-array](https://d3js.org/), [topojson-client](https://github.com/topojson/topojson-client) | ISC |
 
 The sea network files in `neo4j-datamodel/` (`sea_nodes.csv`,
