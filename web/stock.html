@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FALCON: stock postures</title>
+<style>
+  :root { --bg: #11161c; --panel: #172029; --line: #2b3742; --ink: #e6edf3; --dim: #8b9bab;
+          --ocean: #0a1a26; --land: #27343f; --coast: #445a6b; --a: #e8b04c; --b: #4ad4a0; --goal: #e8604c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+  header { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--dim); font-size: 12.5px; }
+  main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; padding: 16px 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 2px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .sub { color: var(--dim); font-size: 12.5px; margin: 0 0 10px; }
+  .big { font-size: 30px; font-weight: 650; line-height: 1.1; }
+  .bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 6px; }
+  .bar { font-size: 12px; color: var(--dim); }
+  .bar .track { height: 8px; background: #0e151b; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .bar .fill { height: 100%; border-radius: 4px; }
+  .bar b { color: var(--ink); font-size: 14px; }
+  details { margin-top: 8px; font-size: 12.5px; }
+  summary { cursor: pointer; color: var(--dim); }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); font-weight: 400; }
+  th { color: var(--dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .tag { font-size: 10.5px; padding: 1px 6px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); }
+  .tag.sourced { border-color: #2f6b52; color: #8fe0bd; }
+  .tag.unverified { border-color: #6b5a2f; color: #e8cf8f; }
+  #map { width: 100%; height: 520px; background: var(--ocean); border-radius: 8px; border: 1px solid var(--line); }
+  .note { color: var(--dim); font-size: 12px; margin-top: 8px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--dim); margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stock postures: where the stock sits, and how fast the need is met</h1>
+  <p id="needLine">Loading...</p>
+</header>
+<main>
+  <section>
+    <svg id="map"></svg>
+    <div class="legend"><span><span class="dot" style="background:var(--a)"></span> Concentrated</span>
+      <span><span class="dot" style="background:var(--b)"></span> Spread ashore</span>
+      <span><span class="dot" style="background:var(--goal)"></span> Need</span>
+      <span>Hollow dots: other stock sites</span></div>
+  </section>
+  <section id="cards"></section>
+</main>
+<script src="/vendor/d3-array.min.js"></script>
+<script src="/vendor/d3-geo.min.js"></script>
+<script src="/vendor/topojson-client.min.js"></script>
+<script>
+const COLORS = ["var(--a)", "var(--b)", "#7fb0ee", "#c58bdd"];
+const pct = x => Math.round(x * 100) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+async function main() {
+  const meta = await (await fetch("/api/stock/meta")).json();
+  const need = meta.needs[0];
+  const res = await (await fetch("/api/postures", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({need: need.id, postures: meta.postures.map(p => p.id)})})).json();
+  const sites = Object.fromEntries(meta.sites.map(s => [s.id, s]));
+  document.getElementById("needLine").textContent =
+    `Need: ${need.name}: ${Object.entries(need.cargo).map(([c, t]) => `Class ${c} ${t.toLocaleString()}`).join(", ")} short tons ` +
+    `(${res.need.short_tons.toLocaleString()} in all). Each posture holds the same total; only where it sits differs. Illustrative tons.`;
+
+  // Cards: one line per posture up front, the draws on click.
+  document.getElementById("cards").innerHTML = res.postures.map((p, i) => `
+    <div class="card">
+      <h2><span class="dot" style="background:${COLORS[i]}"></span>${esc(p.name)}</h2>
+      <p class="sub">All in by ${p.complete == null ? "never: the stock can't cover it" : "day " + p.complete.toFixed(1)}</p>
+      <div class="bars">${res.check_days.map(d => `
+        <div class="bar">By day ${d}: <b>${pct(p.share[d])}</b>
+          <div class="track"><div class="fill" style="width:${pct(p.share[d])};background:${COLORS[i]}"></div></div></div>`).join("")}
+      </div>
+      <details><summary>Where each class comes from</summary>
+        <table><tr><th>Class</th><th>Site</th><th>Short tons</th><th>First in</th><th>All in</th><th>Way</th></tr>
+        ${p.classes.flatMap(c => c.draws.map(x => `<tr><td>${c.class}</td><td>${esc(x.short)}</td><td>${x.tons.toLocaleString()}</td>
+          <td>day ${x.first.toFixed(1)}</td><td>day ${x.closure.toFixed(1)}</td><td>${x.mode.replace("_", " then ")}</td></tr>`)).join("")}
+        </table></details>
+    </div>`).join("") + `
+    <div class="card"><h2>Stock sites</h2><p class="sub">Where each sits, and how sure FALCON is of it. Tons are illustrative throughout.</p>
+      <table><tr><th>Site</th><th>Kind</th><th>Port</th><th>Location</th></tr>
+      ${meta.sites.map(s => `<tr title="${esc(s.location.source || "")}"><td>${esc(s.short)}</td><td>${s.kind}</td><td>${esc(s.port_name)}</td>
+        <td><span class="tag ${s.location.status}">${s.location.status}</span></td></tr>`).join("")}</table>
+      <p class="note">Each site's draw is planned with FALCON's own routes and lift; the sites in a posture share one aircraft fleet.
+        It compares postures; it doesn't choose one.</p></div>`;
+
+  // Map: the western Pacific, sites by posture, the need.
+  const el = document.getElementById("map"), W = el.clientWidth, H = el.clientHeight;
+  const land = await (await fetch("/land-50m.json")).json();
+  const feat = topojson.feature(land, land.objects[Object.keys(land.objects)[0]]);
+  const proj = d3.geoMercator().fitExtent([[10, 10], [W - 10, H - 10]],
+    {type: "MultiPoint", coordinates: [[118, 30], [152, -14], [126, 38], [128, -13]]});
+  const path = d3.geoPath(proj);
+  let html = `<path d="${path(feat)}" fill="var(--land)" stroke="var(--coast)" stroke-width=".6"/>`;
+  const used = new Set();
+  res.postures.forEach((p, i) => p.classes.forEach(c => c.draws.forEach(x => used.add(x.site + "|" + i))));
+  // Sites that share a port share one marker: a filled dot for the first posture using it, a ring for the next.
+  const byPort = {};
+  meta.sites.forEach(s => (byPort[s.port] = byPort[s.port] || []).push(s));
+  Object.values(byPort).forEach(group => {
+    const [x, y] = proj([group[0].lon, group[0].lat]);
+    if (x < 0 || x > W || y < 0 || y > H) return;
+    const rings = res.postures.map((p, i) => group.some(s => used.has(s.id + "|" + i)) ? i : -1).filter(i => i >= 0);
+    html += rings.length
+      ? rings.map((i, k) => `<circle cx="${x}" cy="${y}" r="${6 + k * 5}" fill="${k ? "none" : COLORS[i]}" stroke="${COLORS[i]}" stroke-width="2.5"/>`).join("")
+      : `<circle cx="${x}" cy="${y}" r="4" fill="none" stroke="#c9d6e2" stroke-width="1.2"/>`;
+    group.forEach((s, k) => {
+      html += `<text x="${x + 13}" y="${y - 6 + k * 13}" fill="#c9d6e2" font-size="11.5">${esc(s.short)}</text>`;
+    });
+  });
+  {
+    const [x, y] = proj([need.lon, need.lat]);
+    html += `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" fill="var(--goal)" transform="rotate(45 ${x} ${y})"/>
+             <text x="${x + 11}" y="${y + 4}" fill="#f3b4aa" font-size="12" font-weight="600">${esc(need.goal_name)} (need)</text>`;
+  }
+  el.innerHTML = html;
+}
+main().catch(e => { document.getElementById("needLine").textContent = "Error: " + e; });
+</script>
+</body>
+</html>

@@ -355,6 +355,7 @@ def _stock_meta():
                                     for sid, held in p["stock"].items() if not sid.startswith("_")}}
                          for k, p in stock.STOCK.postures.items()],
             "needs": [{"id": k, "name": n["name"], "goal": n["goal"], "goal_name": GRAPH.ports[n["goal"]]["name"],
+                       "lon": GRAPH.coords[n["goal"]][0], "lat": GRAPH.coords[n["goal"]][1],
                        "cargo": {c: t for c, t in n["cargo"].items() if not c.startswith("_")}}
                       for k, n in stock.STOCK.needs.items()]}
 
@@ -376,6 +377,7 @@ def find_postures(body):
 
 JS = "application/javascript"
 STATIC = {"/": ("web/index.html", "text/html; charset=utf-8"),
+          "/stock": ("web/stock.html", "text/html; charset=utf-8"),
           "/index.html": ("web/index.html", "text/html; charset=utf-8"),
           "/land-50m.json": ("web/land-50m.json", "application/json"),
           "/vendor/d3-array.min.js": ("web/vendor/d3-array.min.js", JS),
