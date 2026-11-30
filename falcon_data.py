@@ -54,7 +54,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATUSES = ("sourced", "unverified", "illustrative")
 RULE_FILES = {"movement": "movement_rules.json", "air": "air_rules.json", "lift": "lift_rules.json",
-              "cargo_classes": "cargo_classes.json"}
+              "cargo_classes": "cargo_classes.json", "stock": "stock_sites.json"}
 
 # The figures the screen can show: (file:path, label, unit). "*" stands for every entry of a block;
 # {key} in a label is that entry's key, {name} its "name".
@@ -92,6 +92,10 @@ FIGURES = [
     ("movement:manifest.*", "Default quantity, Class {key}", "short tons"),
     ("cargo_classes:vessels.*.draft_m", "Draft, {name}", "m"),
     ("cargo_classes:depth.marginal_m", "Depth margin before a port is ruled out", "m"),
+    ("stock:sites.*.port", "Where it starts by sea, {name}", ""),
+    ("stock:sites.*.stock_st.*", "Stock, Class {key}", "short tons"),
+    ("stock:postures.*.stock.*.*", "Posture stock, Class {key}", "short tons"),
+    ("stock:needs.*.cargo.*", "Need, Class {key}", "short tons"),
 ]
 
 
@@ -367,6 +371,35 @@ class Store:
         for pid in self.port_rates():
             if pid not in ports:
                 out.append("port_rates.csv: %s isn't a port in ports.csv." % pid)
+        fields = {r["airfield_id"] for r in self._rows(self.ref_path("nodes", "airfields.csv"))}
+        stock = self.rules("stock")
+        sites = _public(stock["sites"])
+        for pid, p in _public(stock.get("postures", {})).items():
+            for sid, held in _public(p.get("stock", {})).items():
+                if sid not in sites:
+                    out.append("stock_sites.json: posture %s puts stock at %r, which isn't a site." % (pid, sid))
+                for c in sorted(set(_public(held)) - classes):
+                    out.append("stock_sites.json: posture %s holds Class %s, which cargo_classes.json doesn't have." % (pid, c))
+        for nid, n in _public(stock.get("needs", {})).items():
+            if n.get("goal") not in ports:
+                out.append("stock_sites.json: need %s goes to %r, which isn't a port in ports.csv." % (nid, n.get("goal")))
+            for c in sorted(set(_public(n.get("cargo", {}))) - classes):
+                out.append("stock_sites.json: need %s asks for Class %s, which cargo_classes.json doesn't have." % (nid, c))
+        for sid, s in sites.items():
+            where = "stock_sites.json: site %s" % sid
+            if not (s.get("name") and s.get("short")):
+                out.append("%s needs a name and a short name." % where)
+            if s.get("kind") not in ("ashore", "afloat"):
+                out.append("%s has kind %r; use ashore or afloat." % (where, s.get("kind")))
+            if s.get("port") not in ports:
+                out.append("%s starts from %r, which isn't a port in ports.csv." % (where, s.get("port")))
+            if "airfield" in s and s["airfield"] not in fields:
+                out.append("%s names airfield %r, which isn't in airfields.csv." % (where, s["airfield"]))
+            held = _public(s.get("stock_st", {}))
+            if not held:
+                out.append("%s holds no stock." % where)
+            for c in sorted(set(held) - classes):
+                out.append("%s holds Class %s, which cargo_classes.json doesn't have." % (where, c))
         return out
 
 

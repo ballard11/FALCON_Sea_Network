@@ -380,6 +380,55 @@ def data(C, rng, moves, pool):
                 C.check("data", "a file broken on purpose is caught", bool(st.problems()), name)
 
 
+def stock_part(C, rng, moves, pool):
+    """Stock postures (stock.py): the demo need, then the same postures sent to random destinations."""
+    import stock
+    for total, weights in ((6, [1, 1, 1, 1]), (6, [3, 1]), (2, [1, 1, 1]), (4, [0, 0]), (0, [1])):
+        got = stock._split(total, weights)
+        C.check("stock", "a fleet split keeps every aircraft", sum(got) == total and len(got) == len(weights),
+                "%s over %s -> %s" % (total, weights, got))
+        if total >= len(weights):
+            C.check("stock", "every site in a split gets an aircraft", min(got) >= 1, "%s over %s -> %s" % (total, weights, got))
+    S = stock.STOCK
+    goals = [S.needs[n]["goal"] for n in S.needs] + rng.sample(pool, min(moves // 3, len(pool)))
+    need_id = next(iter(S.needs))
+    planes = {t: n for t, n in L.counts().items() if t in L.aircraft}
+    for goal in goals:
+        st = stock.Stock({"sites": S.sites, "postures": S.postures,
+                          "needs": {need_id: dict(S.needs[need_id], goal=goal)}})
+        tag = "%s to %s" % (need_id, G.ports[goal]["name"])
+        try:
+            r = stock.compare_postures(P, need_id, list(S.postures), stock=st)
+            again = stock.compare_postures(P, need_id, list(S.postures), stock=st)
+        except Exception as e:                            # noqa: BLE001 -- any error is a failure to report
+            C.check("stock", "no errors", False, "%s: %r" % (tag, e))
+            continue
+        C.check("stock", "no errors", True)
+        C.check("stock", "the same input gives the same answer", r == again, tag)
+        for p in r["postures"]:
+            shares = [p["share"][d] for d in r["check_days"]]
+            C.check("stock", "shares never fall and stay between 0 and 1",
+                    all(0 <= a <= b <= 1 for a, b in zip(shares, shares[1:])) and 0 <= shares[0], "%s %s %s" % (tag, p["id"], shares))
+            for c in p["classes"]:
+                drawn = sum(x["tons"] for x in c["draws"])
+                C.check("stock", "drawn plus unmet is the need", abs(drawn + c["unmet_st"] - c["need_st"]) < 1e-6,
+                        "%s %s Class %s: %s + %s vs %s" % (tag, p["id"], c["class"], drawn, c["unmet_st"], c["need_st"]))
+                held = sum(t.get(c["class"], 0) for t in S.postures[p["id"]]["stock"].values())
+                if held >= c["need_st"] and not c["cannot"]:
+                    C.check("stock", "stock that covers the need completes it", c["complete"] is not None and not c["unmet_st"],
+                            "%s %s Class %s" % (tag, p["id"], c["class"]))
+                if c["complete"] is not None:
+                    C.check("stock", "the need is complete by its last draw",
+                            all(x["closure"] <= c["complete"] for x in c["draws"] if x["tons"]) and
+                            all(c["share"][d] == 1.0 for d in r["check_days"] if d >= c["complete"]),
+                            "%s %s Class %s" % (tag, p["id"], c["class"]))
+                for t, n in planes.items():
+                    used = [x["aircraft"][t] for x in c["draws"]]
+                    if used and n >= len(used):
+                        C.check("stock", "a posture's sites share one fleet", sum(used) == n,
+                                "%s %s Class %s %s: %s of %s" % (tag, p["id"], c["class"], t, used, n))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--moves", type=int, default=30, help="random moves for each part (default 30)")
@@ -394,7 +443,7 @@ def main():
     C = Checks()
     started = time.perf_counter()
     for name, part, pool in (("planner", planner, region), ("closure", closure, region_big), ("plan", plan, region_big),
-                             ("sides", sides, region_big), ("data", data, None)):
+                             ("sides", sides, region_big), ("stock", stock_part, region_big), ("data", data, None)):
         t = time.perf_counter()
         part(C, rng, a.moves, pool)
         print("  %-8s %5d checks, %d failed  (%.0f s)" % (name, C.ran[name], sum(v for (p, _), v in C.failed.items() if p == name),

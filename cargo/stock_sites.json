@@ -1,0 +1,174 @@
+{
+  "_about": "Prepositioned stock: where it sits, which supply classes, and how many short tons. Illustrative, for the demo: the tons are not real holdings, and most locations come from an unsourced summary (see each site's sources). Read through falcon_data.py.",
+  "_note": "port is the FALCON port the planner starts from (ports.csv); a site at an air base also names its airfield (airfields.csv) and the nearest port. kind is ashore (a depot or base) or afloat (prepositioning ships, which start at their home port, ready on D+0, and sail at the military speed in movement_rules.json; they can unload at a pier or at anchor with their own lighterage, per the MSC Handbook 2026).",
+  "sites": {
+    "mpsron3_guam": {
+      "name": "Maritime Prepositioning Ship Squadron 3",
+      "short": "MPSRON-3",
+      "service": "Marine Corps and Navy",
+      "kind": "afloat",
+      "port": "WPI-56550",
+      "stock_st": {"I": 1500, "III": 8000, "V": 4000, "VII": 20000, "VIII": 200, "IX": 1500},
+      "_sources": {
+        "port": {"status": "unverified", "source": "The MSC Handbook 2026 puts MPS Squadron Three in the western Pacific without naming a port; Guam comes from an unsourced summary shared on 30 Nov 2026", "url": "https://www.msc.usff.navy.mil/Portals/43/Publications/Handbook/MSCHandbook2026.pdf", "checked": "2026-11-30"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    },
+    "aps3_saipan": {
+      "name": "Army Prepositioned Stock 3 (afloat)",
+      "short": "APS-3",
+      "service": "Army",
+      "kind": "afloat",
+      "port": "WPI-56520",
+      "stock_st": {"V": 3000, "VII": 25000, "IX": 1000},
+      "_sources": {
+        "port": {"status": "unverified", "source": "From an unsourced summary shared on 30 Nov 2026 (Guam or Saipan, and Diego Garcia; FALCON uses Saipan). The MSC Handbook 2026 confirms three LMSRs carry Army prepositioned stocks but gives no home port"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    },
+    "mpsron2_diego_garcia": {
+      "name": "Maritime Prepositioning Ship Squadron 2",
+      "short": "MPSRON-2",
+      "service": "Marine Corps and Navy",
+      "kind": "afloat",
+      "port": "WPI-47800",
+      "stock_st": {"I": 1500, "III": 8000, "V": 4000, "VII": 20000, "VIII": 200, "IX": 1500},
+      "_sources": {
+        "port": {"status": "sourced", "source": "MSC Handbook 2026 (information as of March 2026), Prepositioning and Seabasing: MPS Squadron Two in Diego Garcia in the Indian Ocean. Read from a downloaded copy (the MSC site refuses automated reads)", "url": "https://www.msc.usff.navy.mil/Portals/43/Publications/Handbook/MSCHandbook2026.pdf", "checked": "2026-11-30"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    },
+    "aps4_korea": {
+      "name": "Army Prepositioned Stock 4, Korea (Camp Carroll)",
+      "short": "APS-4 Korea",
+      "service": "Army",
+      "kind": "ashore",
+      "port": "WPI-60390",
+      "stock_st": {"V": 5000, "VII": 30000, "IX": 2000},
+      "_sources": {
+        "port": {"status": "unverified", "source": "Camp Carroll from an unsourced summary shared on 30 Nov 2026. Camp Carroll is inland; FALCON starts from Busan, the nearest large port, and doesn't model the road leg"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    },
+    "aps4_japan": {
+      "name": "Army Prepositioned Stock 4, Japan (Yokohama, Camp Sagami)",
+      "short": "APS-4 Japan",
+      "service": "Army",
+      "kind": "ashore",
+      "port": "WPI-61390",
+      "stock_st": {"VII": 5000, "IX": 1000},
+      "_sources": {
+        "port": {"status": "unverified", "source": "From an unsourced summary shared on 30 Nov 2026 (including Army watercraft). FALCON starts from Yokohama port"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    },
+    "wrm_kadena": {
+      "name": "Air Force war reserve materiel, Kadena",
+      "short": "WRM Kadena",
+      "service": "Air Force",
+      "kind": "ashore",
+      "airfield": "RODN",
+      "port": "WPI-62500",
+      "stock_st": {"II": 500, "IV": 1500, "V": 3000},
+      "_sources": {
+        "port": {"status": "unverified", "source": "Kadena from an unsourced summary shared on 30 Nov 2026 (airfield equipment, shelters and munitions). By sea FALCON starts from Naha, the nearest port"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    },
+    "wrm_andersen": {
+      "name": "Air Force war reserve materiel, Andersen (Guam)",
+      "short": "WRM Andersen",
+      "service": "Air Force",
+      "kind": "ashore",
+      "airfield": "PGUA",
+      "port": "WPI-56550",
+      "stock_st": {"II": 500, "IV": 1500, "V": 3000},
+      "_sources": {
+        "port": {"status": "unverified", "source": "Andersen from an unsourced summary shared on 30 Nov 2026. By sea FALCON starts from Apra Harbor"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    },
+    "wrm_osan": {
+      "name": "Air Force war reserve materiel, Osan",
+      "short": "WRM Osan",
+      "service": "Air Force",
+      "kind": "ashore",
+      "airfield": "RKSO",
+      "port": "WPI-60325",
+      "stock_st": {"II": 300, "IV": 1000, "V": 2000},
+      "_sources": {
+        "port": {"status": "unverified", "source": "Osan from an unsourced summary shared on 30 Nov 2026. By sea FALCON starts from Pyeongtaek, the nearest port"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    },
+    "wrm_hickam": {
+      "name": "Air Force war reserve materiel, Hickam (Honolulu)",
+      "short": "WRM Hickam",
+      "service": "Air Force",
+      "kind": "ashore",
+      "airfield": "PHNL",
+      "port": "WPI-56280",
+      "stock_st": {"II": 500, "IV": 1500, "V": 2000},
+      "_sources": {
+        "port": {"status": "unverified", "source": "Hickam from an unsourced summary shared on 30 Nov 2026. It shares its runways with Honolulu's airport; by sea FALCON starts from Honolulu port"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    },
+    "usmc_subic": {
+      "name": "Marine Corps warehouse, Subic Bay",
+      "short": "Subic warehouse",
+      "service": "Marine Corps",
+      "kind": "ashore",
+      "port": "WPI-58395",
+      "stock_st": {"I": 500, "IV": 500, "IX": 500},
+      "_sources": {
+        "port": {"status": "unverified", "source": "A leased warehouse in Subic Bay (Feb 2025), from an unsourced summary shared on 30 Nov 2026; what it holds isn't stated"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings or classes"}
+      }
+    },
+    "darwin_hub": {
+      "name": "Stock hub, Darwin",
+      "short": "Darwin hub",
+      "service": "Joint",
+      "kind": "ashore",
+      "airfield": "YPDN",
+      "port": "WPI-54670",
+      "stock_st": {"I": 500, "III": 2000, "V": 1000, "IX": 500},
+      "_sources": {
+        "port": {"status": "unverified", "source": "The summary shared on 30 Nov 2026 mentions emerging Army stock hubs in Australia without naming places; Darwin is FALCON's illustrative choice"},
+        "stock_st": {"status": "illustrative", "source": "Chosen for the demo; not real holdings"}
+      }
+    }
+  },
+
+  "postures": {
+    "_note": "A posture is where the same stock sits: short tons of each class at each site, overriding the sites' own stock_st. Postures compared side by side hold the same total, so only the placement differs.",
+    "concentrated": {
+      "name": "Concentrated: all on the Guam prepositioning ships",
+      "short": "Concentrated",
+      "stock": {"mpsron3_guam": {"I": 1500, "III": 3000, "V": 3000, "IX": 500}},
+      "_sources": {"stock": {"status": "illustrative", "source": "Chosen for the demo: one site holding the whole need"}}
+    },
+    "spread_ashore": {
+      "name": "Spread ashore: Guam, Subic, Darwin and Okinawa",
+      "short": "Spread ashore",
+      "stock": {
+        "wrm_andersen": {"I": 375, "III": 750, "V": 750, "IX": 125},
+        "usmc_subic": {"I": 375, "III": 750, "V": 750, "IX": 125},
+        "darwin_hub": {"I": 375, "III": 750, "V": 750, "IX": 125},
+        "wrm_kadena": {"I": 375, "III": 750, "V": 750, "IX": 125}
+      },
+      "_sources": {"stock": {"status": "illustrative", "source": "Chosen for the demo: the same total split evenly over four sites ashore, after the dispersal argued in Kidd, Olsen and Bharathwaj, 'Shattering the Strike', The Defence Horizon Journal, 2 Nov 2026"}}
+    }
+  },
+
+  "needs": {
+    "_note": "A need is a destination port and short tons by class.",
+    "mindanao_30d": {
+      "name": "Marine force at Cagayan de Oro, 30 days",
+      "goal": "WPI-59710",
+      "cargo": {"I": 1500, "III": 3000, "V": 3000, "IX": 500},
+      "_sources": {"cargo": {"status": "illustrative", "source": "Chosen for the demo; not a planning factor"}}
+    }
+  }
+}

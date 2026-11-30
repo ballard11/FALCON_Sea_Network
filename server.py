@@ -21,6 +21,10 @@ Python 3, stdlib only. All routing lives in sea_routing.py.
                                "base": {"areas": [...], "wez": [...], "lift": {...}, "modes": {...}, "port_rates": {...}}}
                               the planner screen's grid,
                               for this situation and the baseline's; see comparisons.py
+    GET  /api/stock/meta      stock sites (with how sure each location is), postures and needs
+    POST /api/postures        {"need": need_id, "postures": [posture_id, ...], "areas": [...], "wez": [...]}
+                              one need met from each posture, side by side: share of the
+                              need in by each check day, and each site's draw; see stock.py
 """
 import glob
 import json
@@ -33,6 +37,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import comparisons
+import stock
 from cargo_movement import CargoPlanner
 from falcon_data import STORE
 from sea_routing import DenialArea, SeaGraph
@@ -333,6 +338,42 @@ CARGO_META = {
 }
 
 
+def _stock_meta():
+    """Stock sites, postures and needs for the screen, each site with where it is and how sure that is."""
+    figs = STORE.figures()
+
+    def status(fid):
+        src = (figs.get(fid) or {}).get("source") or {}
+        return {"status": src.get("status"), "source": src.get("source"), "url": src.get("url")}
+    sites = [{"id": sid, "name": s["name"], "short": s["short"], "service": s.get("service"), "kind": s["kind"],
+              "port": s["port"], "port_name": GRAPH.ports[s["port"]]["name"], "airfield": s.get("airfield"),
+              "lon": GRAPH.coords[s["port"]][0], "lat": GRAPH.coords[s["port"]][1],
+              "location": status("stock:sites.%s.port" % sid)} for sid, s in sorted(stock.STOCK.sites.items())]
+    return {"sites": sites, "check_days": list(stock.CHECK_DAYS),
+            "postures": [{"id": k, "name": p["name"], "short": p["short"],
+                          "stock": {sid: {c: t for c, t in held.items() if not c.startswith("_")}
+                                    for sid, held in p["stock"].items() if not sid.startswith("_")}}
+                         for k, p in stock.STOCK.postures.items()],
+            "needs": [{"id": k, "name": n["name"], "goal": n["goal"], "goal_name": GRAPH.ports[n["goal"]]["name"],
+                       "cargo": {c: t for c, t in n["cargo"].items() if not c.startswith("_")}}
+                      for k, n in stock.STOCK.needs.items()]}
+
+
+STOCK_META = _stock_meta()
+
+
+def find_postures(body):
+    """One need met from several stock postures, side by side (stock.py), in the
+    situation in "areas" and "wez"."""
+    need = body.get("need")
+    if need not in stock.STOCK.needs:
+        raise BadRequest("need must be one of: " + ", ".join(stock.STOCK.needs) + ".")
+    ids = body.get("postures") or list(stock.STOCK.postures)
+    if not (isinstance(ids, list) and 1 <= len(ids) <= 6 and all(i in stock.STOCK.postures for i in ids)):
+        raise BadRequest("postures must be a list of 1 to 6 of: " + ", ".join(stock.STOCK.postures) + ".")
+    return stock.compare_postures(PLANNER, need, ids, parse_areas(body.get("areas")), parse_areas(body.get("wez")))
+
+
 JS = "application/javascript"
 STATIC = {"/": ("web/index.html", "text/html; charset=utf-8"),
           "/index.html": ("web/index.html", "text/html; charset=utf-8"),
@@ -368,6 +409,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, AIRFIELD_LIST)
         if path == "/api/cargo/meta":
             return self.send_json(200, CARGO_META)
+        if path == "/api/stock/meta":
+            return self.send_json(200, STOCK_META)
         # The page's own scripts: plain names only, straight from web/js/, so no other path can be reached.
         if re.fullmatch(r"/js/[a-z][a-z0-9-]*\.js", path):
             name = os.path.join(HERE, "web", "js", path[4:])
@@ -382,7 +425,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         handler = {"/api/routes": find_routes, "/api/cargo": find_cargo, "/api/options": find_options,
-                   "/api/compare": find_compare}.get(urllib.parse.urlparse(self.path).path)
+                   "/api/compare": find_compare, "/api/postures": find_postures}.get(urllib.parse.urlparse(self.path).path)
         if handler is None:
             return self.send(404, "not found", "text/plain")
         try:

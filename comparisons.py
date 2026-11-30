@@ -135,6 +135,14 @@ def _run_plan(P, s, rows, legs, closed, modes, lift, rates, fallback=True):
     return picked, used
 
 
+def plan_cells(P, s, modes=None):
+    """One whole plan for scenario s, each class on its mode in modes (default: its
+    normal mode), sharing the lift on hand: ([(class_id, short_tons, cell)], {"usage", "figures"})."""
+    rows, legs = _ways(P, s, s["goal"])
+    return _run_plan(P, s, rows, legs, _closed(P, s), dict(LIFT.normal_mode, **(modes or {})), s.get("lift"),
+                     dict(s.get("port_rates") or {}))
+
+
 def _last(picked):
     """The day the last ton is in, or None if some class can't get there with the lift on hand."""
     days = [c["closure"] for _, _, c in picked]
