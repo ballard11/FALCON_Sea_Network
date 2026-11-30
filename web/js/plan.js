@@ -33,6 +33,7 @@ function renderModes() {
   if (!meta) return;
   const t = turns[cur];
   for (const c of meta.classes) {
+    if (!el("mode-" + c.id)) return;          // the mode is set in the Plan tab, not the left panel
     const m = modeOf(t, c.id), moved = m !== meta.lift.normal_mode[c.id];
     el("mode-" + c.id).value = m;
     el("mode-" + c.id).closest(".cl").classList.toggle("moved", moved);
@@ -143,12 +144,15 @@ function renderPlan() {
          : top && top.available ? "nothing: every class's first load is its last" : esc((top && top.why) || "no way there")) + `</div>`;
 
   // 2. The plan by class
-  h += sec("By class", "latest first · change a mode under What's moving");
+  h += sec("By class", "latest first · set a class's mode in its row");
   h += `<table class="tb"><thead><tr><th>Class</th><th class="r">Short tons</th><th>Mode</th><th>Lift</th><th class="r">First</th><th class="r">All in</th></tr></thead><tbody>`;
   for (const { x, c } of rows) {
     const moved = modeOf(t, x.class) !== meta.lift.normal_mode[x.class];
     const mode = c.available ? MODE_TEXT[c.mode][0].toUpperCase() + MODE_TEXT[c.mode].slice(1) : "—";
-    const sel = `<span class="${moved ? "moved" : ""}" title="${moved ? `Moved by this what-if; normally ${meta.lift.normal_mode[x.class]}` : "Its normal mode"}">${mode}</span>`;
+    const how = moved ? `Moved by this what-if; normally ${meta.lift.normal_mode[x.class]}. Goes: ${mode.toLowerCase()}` : `Its normal mode. Goes: ${mode.toLowerCase()}`;
+    const sel = meta.flies[x.class] === "none" ? `<span title="${esc(how)}">${mode}</span>` :
+      `<select class="pmode${moved ? " moved" : ""}" data-cls="${x.class}" title="${esc(how)}" aria-label="How Class ${x.class} moves in this what-if">` +
+      `<option value="sea"${modeOf(t, x.class) === "sea" ? " selected" : ""}>Sea</option><option value="air"${modeOf(t, x.class) === "air" ? " selected" : ""}>Air</option></select>`;
     const fell = c.fallback ? `<span class="fell" title="${esc(c.fallback)}">*</span>` : "";
     const on = picked && picked.cls === x.class;
     h += `<tr class="cls${on ? " pick" : ""}${hoverRow === x.class ? " on" : ""}" data-cls="${x.class}">` +
@@ -222,6 +226,10 @@ function renderPlan() {
   el("plan").querySelectorAll(".chg button").forEach(b => b.onclick = () => changeList[+b.dataset.u].undo());
   el("plan").querySelectorAll("tr.try").forEach(tr => { tr.onclick = () => applyChange(r.changes.find(x => x.id === tr.dataset.id)); });
   el("plan").querySelector("details.figs").ontoggle = e => { figsOpen = e.target.open; };
+  el("plan").querySelectorAll("select.pmode").forEach(s => {
+    s.onclick = e => e.stopPropagation();
+    s.onchange = () => { forkIfBaseline(); setMode2(s.dataset.cls, s.value, null); };   // the baseline stays as it was
+  });
   el("plan").querySelectorAll("tr.cls").forEach(tr => {
     const cls = tr.dataset.cls;
     tr.onmouseenter = () => { hoverRow = cls; tr.classList.add("on"); drawCargo(); drawMarks(); };

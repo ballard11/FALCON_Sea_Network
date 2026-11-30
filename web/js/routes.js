@@ -4,7 +4,7 @@
 // ----------------------------------------------------- transport options
 // Planner screen, step 1: by sea and by air side by side for this move, in days port to port.
 const OPT_TITLE = {
-  sea: "Port to port: sailing at 18 knots, plus a day in each port where cargo is worked. Illustrative allowances, not planning factors. Click to show the sea routes.",
+  sea: "Port to port: sailing at a nominal 18 knots, plus a day in each port where cargo is worked. Illustrative allowances, not planning factors. Click to show the sea routes.",
   air: "Port to port: the road to and from each airport, flying at cruise speed with any refuelling stops, and 4 hours at each airport. Illustrative allowances, not planning factors. Click to show it on the map.",
 };
 
@@ -102,7 +102,7 @@ function renderResults() {
     if (last.blocked) sum.innerHTML = `<b>${last.blocked}</b>${orig}`;
     else if (!last.affected) sum.innerHTML = `The ${areas.length === 1 ? "area closes" : "areas close"} ${fmt(last.closed_links)} links, but not the original route, which stays the best.`;
     else sum.innerHTML = `${areas.length === 1 ? "The area closes" : "The areas close"} ${fmt(last.closed_links)} links, including the original route. ` +
-      `Best route now <b>${fmt(last.routes[0].length_nm)} nm</b>: <b>+${fmt(last.extra_nm)} nm</b>, about ${fmt(last.extra_days_at_18kt, 1)} more days at 18 knots.${orig}`;
+      `Best route now <b>${fmt(last.routes[0].length_nm)} nm</b>: <b>+${fmt(last.extra_nm)} nm</b>, about ${fmt(last.extra_days_at_18kt, 1)} more days at a nominal 18 knots.${orig}`;
   }
   const best = last.routes.length ? last.routes[0].length_nm : 0;
   for (const r of last.routes) {

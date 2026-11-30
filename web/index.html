@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FALCON Sea Network</title>
+<title>FALCON</title>
 <style>
   :root {
     --bg: #11161c; --panel: #172029; --line: #2b3742; --ink: #e6edf3; --dim: #8b9bab;
@@ -150,13 +150,12 @@
   .cl input[type=checkbox] { width: auto; margin: 0; }
   .cl input[type=number] { padding: 3px 6px; font-size: 12.5px; text-align: right; }
   .cl.head { color: var(--dim); font-size: 11px; margin-bottom: 4px; }
-  body.plan-lens .cl { grid-template-columns: 18px 30px minmax(0, 1fr) 62px 58px; }
   .cl .md, .cl .mdh { display: none; }
-  body.plan-lens .cl .md, body.plan-lens .cl .mdh { display: block; }
   .cl select.md { padding: 3px 4px; font-size: 12px; }
   .cl.moved select.md { border-color: var(--military); color: var(--military); }
   .cl .moved-note { display: none; color: var(--military); font-size: 11px; line-height: 1.2; }
-  body.plan-lens .cl.moved .moved-note { display: block; }
+  .tb select.pmode { width: auto; padding: 1px 4px; font-size: 12px; }
+  .tb select.pmode.moved { border-color: var(--military); color: var(--military); }
   .changes { border: 1px solid #4a6378; background: #18222c; border-radius: 6px; padding: 8px 10px; margin-top: 12px; }
   .changes .lab { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
   .chg { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; font-size: 12.5px; border-top: 1px solid var(--line); }
@@ -257,19 +256,19 @@
 </head>
 <body>
 <header>
-  <h1>FALCON Sea Network</h1>
-  <p>Sea routes between any two of 3,806 ports along real shipping lanes. Draw areas of denial and the routes go around them.
-     In Cargo mode, LOGCAP commercial contractors and the military carry each class of supply; commercial carriers stay out of weapons engagement zones (WEZ).</p>
+  <h1>FALCON</h1>
+  <p>Contested logistics planning: what a need in theater takes, how it gets there around threats, and what changes when something is lost.
+     Commercial carriers stay out of weapons engagement zones (WEZ); the military may enter. FALCON compares options; it doesn't choose one.</p>
 </header>
 <div class="wrap">
   <aside id="left">
-    <div class="tabs"><button id="modeRoutes" class="on">Routes</button><button id="modeCargo">Cargo</button></div>
+    <div class="tabs"><button id="modeCargo" class="on">Cargo plan</button><button id="modeRoutes">Sea routes only</button></div>
     <div class="cargo-only">
       <label for="scenario">Cargo scenario</label>
       <select id="scenario"><option value="">Your own: pick ports, draw areas</option></select>
       <p class="hint" id="scenarioHint"></p>
       <div class="sec first">1 · What's moving</div>
-      <div class="cl head"><span></span><span>Class</span><span></span><span style="text-align:right">Short tons</span><span class="mdh" title="How the class moves in this what-if. Each class has a normal mode; change it here, class by class.">Mode</span></div>
+      <div class="cl head"><span></span><span>Class</span><span></span><span style="text-align:right">Short tons</span></div>
       <div id="classes"></div>
       <div class="total"><span>Total</span><span id="tonsTotal"></span></div>
       <div class="due"><label for="due">Arrive by</label>D+<input id="due" type="number" min="1" max="90" step="1" value="7">

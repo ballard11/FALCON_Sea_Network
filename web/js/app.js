@@ -229,11 +229,8 @@ async function boot() {
       `<label for="cls-${c.id}" style="margin:0;text-transform:none;letter-spacing:0;color:var(--ink);font-size:12.5px">${esc(c.name)}` +
       (rule ? `<span class="rule">${rule}</span>` : "") +
       `<span class="moved-note" id="moved-${c.id}"></span></label>` +
-      `<input type="number" id="tons-${c.id}" min="0" step="10" aria-label="Short tons of Class ${c.id}">` +
-      `<select class="md" id="mode-${c.id}" aria-label="How Class ${c.id} moves in this what-if">` +
-      `<option value="sea">Sea</option><option value="air"${meta.flies[c.id] === "none" ? " disabled" : ""}>Air</option></select>`;
+      `<input type="number" id="tons-${c.id}" min="0" step="10" aria-label="Short tons of Class ${c.id}">`;
     row.querySelector("input[type=checkbox]").onchange = () => { showTons(); go(); };
-    row.querySelector("select.md").onchange = e => setMode2(c.id, e.target.value, null);
     row.querySelector("input[type=number]").oninput = e => {
       tons[c.id] = Math.max(0, +e.target.value || 0); showTons(false);
       clearTimeout(typing); typing = setTimeout(go, 400);
@@ -261,8 +258,9 @@ async function boot() {
   }
   document.body.classList.toggle("plan-lens", lens === "plan");
   el("addTurn").onclick = () => {
-    turns.push({ areas: areas.map(a => ({ ...a })), lift: JSON.parse(JSON.stringify(turns[cur].lift)), modes: { ...turns[cur].modes },
-                 port_rates: { ...(turns[cur].port_rates || {}) }, why: { ...(turns[cur].why || {}) } });
+    // A new what-if carries the situation forward (areas and the lift on hand), not the mode or port-rate tries.
+    turns.push({ areas: areas.map(a => ({ ...a })), lift: JSON.parse(JSON.stringify(turns[cur].lift)), modes: {},
+                 port_rates: {}, why: {} });
     cur = turns.length - 1; areas = turns[cur].areas; picked = null;
     setMode(null); drawAreas(); go();
   };
@@ -295,6 +293,6 @@ async function boot() {
   setView({ x: 0, y: 0, w: W, h: H });
   setKind("denial");
   renderTurns();
-  go(true);
+  setAppMode("cargo");
 }
 boot();
