@@ -595,7 +595,7 @@ each class raised each flag.</p>%s</section>
 %s
 <p class="meta">Sea distances are along the Eurostat MARNET shipping-lane network (100 km); air distances are
 great circles between OurAirports airfields. Days are door to door: ships at a nominal %g knots (commercial) and
-%g knots (military) plus %g day in each port where the cargo is worked; aircraft at their cruise speeds plus %g hours
+%g knots (military, the LMSR's speed in the MSC Handbook 2026) plus %g day in each port where the cargo is worked; aircraft at their cruise speeds plus %g hours
 at each airfield where the cargo is worked and %g at each refuelling stop. Air days assume enough aircraft to fly
 every sortie at once. These allowances, WEZs, handover countries and cargo quantities are illustrative inputs for
 the demo.</p>

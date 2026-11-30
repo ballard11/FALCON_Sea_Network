@@ -125,10 +125,18 @@ def planner(C, rng, moves, pool):
                 C.check("planner", "urgent is never slower than economic", c["days"] <= e_days[c["class"]] + 0.05,
                         "%s class %s: urgent %s, economic %s" % (tag, c["class"], c["days"], e_days[c["class"]]))
         if not eco["blocked"] and not base["blocked"]:
-            b_days = {c["class"]: c["days"] for c in base["classes"]}
+            # Areas only take sea links away, so a move is never shorter with them. It can be faster, but only by
+            # handing more of the sailing to the military, whose LMSR outpaces the nominal commercial speed.
+            b = {c["class"]: c for c in base["classes"]}
             for c in eco["classes"]:
-                C.check("planner", "an area never makes a move faster", c["days"] >= b_days[c["class"]] - 0.05,
-                        "%s class %s: %s with areas, %s without" % (tag, c["class"], c["days"], b_days[c["class"]]))
+                was = b[c["class"]]
+                nm, b_nm = c["commercial_nm"] + c["military_nm"], was["commercial_nm"] + was["military_nm"]
+                C.check("planner", "an area never makes a move shorter", nm >= b_nm - 0.5,
+                        "%s class %s: %s nm with areas, %s without" % (tag, c["class"], nm, b_nm))
+                C.check("planner", "an area makes a move faster only by handing more to the military",
+                        c["days"] >= was["days"] - 0.05 or c["military_nm"] > was["military_nm"] + 0.5,
+                        "%s class %s: %s days with areas, %s without; military %s nm with, %s without" % (
+                            tag, c["class"], c["days"], was["days"], c["military_nm"], was["military_nm"]))
         same = json.dumps(eco, sort_keys=True, default=str) == json.dumps(again, sort_keys=True, default=str)
         C.check("planner", "the same input gives the same answer", same, tag)
 

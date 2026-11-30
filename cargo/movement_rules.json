@@ -2,10 +2,13 @@
   "_about": "How cargo moves through a scenario: who carries each leg, and where cargo changes hands. Read by cargo_movement.py; see cargo_scenarios/README.md.",
 
   "carriers": {
-    "_note": "Commercial carriers never enter a weapons engagement zone (WEZ); the military may. Neither enters an area of denial. Speeds are nominal, the same 18 knots the route map uses.",
+    "_note": "Commercial carriers never enter a weapons engagement zone (WEZ); the military may. Neither enters an area of denial. The military's ship in FALCON is the LMSR (lift_rules.json ships.sealift), so the military sails at the LMSR's speed. Commercial speed is nominal, the same 18 knots the route map uses.",
     "commercial": {"label": "LOGCAP commercial contractor", "knots": 18},
-    "military":   {"label": "Military", "knots": 18},
-    "_sources": {"*.knots": {"status": "illustrative", "source": "Nominal speed chosen for the demo, the same 18 knots the route map uses"}}
+    "military":   {"label": "Military", "knots": 24},
+    "_sources": {
+      "commercial.knots": {"status": "illustrative", "source": "Nominal speed chosen for the demo, the same 18 knots the route map uses"},
+      "military.knots": {"status": "sourced", "source": "Military Sealift Command Handbook 2026 (information as of March 2026), Prepositioning and Seabasing: both LMSR roll-on/roll-off classes (T-AKR 302 class for the Marines, T-AKR 313 class for Army stocks), speed 24 kts. Read from a downloaded copy (the MSC site refuses automated reads)", "url": "https://www.msc.usff.navy.mil/Portals/43/Publications/Handbook/MSCHandbook2026.pdf", "checked": "2026-11-30"}
+    }
   },
 
   "handover": {
