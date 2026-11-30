@@ -171,12 +171,13 @@ function renderSideBySide() {
 
 function renderCompare() {
   const r = cmp;
-  el("rhead").textContent = `${turnName(cur)} · ${currentFrom ? byId[currentFrom].name : "?"} → ${currentTo ? byId[currentTo].name : "?"} · arrive by D+${due}`;
+  el("rhead").textContent = `${turnName(cur)} · ${lens === "stock" ? "from stock" : currentFrom ? byId[currentFrom].name : "?"} → ${currentTo ? byId[currentTo].name : "?"} · arrive by D+${due}`;
   const l = meta && meta.lenses.find(x => x.id === lens);
   el("lensNote").textContent = l && lens !== "plan" ? l.note : "";
   for (const b of el("lens").querySelectorAll("button")) b.classList.toggle("on", b.dataset.lens === lens);
   document.body.classList.toggle("plan-lens", lens === "plan");
   el("csum").textContent = "";
+  if (lens === "stock") { if (stk) renderStock(); else { el("plan").innerHTML = ""; el("detail").innerHTML = ""; } return; }
   if (!r) { el("plan").innerHTML = ""; el("detail").innerHTML = ""; return; }
   if (r.lens === "plan") renderPlan(); else renderSideBySide();
 }

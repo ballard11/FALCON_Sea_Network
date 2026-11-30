@@ -94,7 +94,7 @@ FIGURES = [
     ("cargo_classes:depth.marginal_m", "Depth margin before a port is ruled out", "m"),
     ("stock:sites.*.port", "Where it starts by sea, {name}", ""),
     ("stock:sites.*.stock_st.*", "Stock, Class {key}", "short tons"),
-    ("stock:postures.*.stock.*.*", "Posture stock, Class {key}", "short tons"),
+    ("stock:postures.*.share.*", "Share held at {key}", "share of the need"),
     ("stock:needs.*.cargo.*", "Need, Class {key}", "short tons"),
 ]
 
@@ -375,11 +375,12 @@ class Store:
         stock = self.rules("stock")
         sites = _public(stock["sites"])
         for pid, p in _public(stock.get("postures", {})).items():
-            for sid, held in _public(p.get("stock", {})).items():
+            share = _public(p.get("share", {}))
+            for sid in share:
                 if sid not in sites:
                     out.append("stock_sites.json: posture %s puts stock at %r, which isn't a site." % (pid, sid))
-                for c in sorted(set(_public(held)) - classes):
-                    out.append("stock_sites.json: posture %s holds Class %s, which cargo_classes.json doesn't have." % (pid, c))
+            if not share or abs(sum(share.values()) - 1) > 1e-6:
+                out.append("stock_sites.json: posture %s's shares add up to %s; they must add up to 1." % (pid, sum(share.values())))
         for nid, n in _public(stock.get("needs", {})).items():
             if n.get("goal") not in ports:
                 out.append("stock_sites.json: need %s goes to %r, which isn't a port in ports.csv." % (nid, n.get("goal")))

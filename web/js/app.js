@@ -33,6 +33,7 @@ async function go(fit = false) {
 
 // Cargo: the lens over this turn's situation, and over the baseline's when this turn isn't the baseline.
 async function goCargo(fit) {
+  if (lens === "stock") return goStock(fit);
   const msg = el("msg");
   const cargo = meta.classes.filter(c => el("cls-" + c.id).checked).map(c => ({ class: c.id, short_tons: tons[c.id] }));
   if (!cargo.length) { msg.className = "err"; msg.textContent = "Pick at least one class of supply."; cmp = null; renderCompare(); drawCargo(); return; }
@@ -50,7 +51,7 @@ async function goCargo(fit) {
   cmp = data;
   if (picked && !(cmp.rows.some(r => r.class === picked.cls) && cmp.columns.some(c => c.id === picked.col))) picked = null;
   el("right").title = `Worked out in ${data.ms} ms`;
-  renderCompare(); renderLift(); drawCargo(); drawMarks();
+  renderCompare(); renderLift(); drawCargo(); drawStock(); drawMarks();
   if (fit) fitRoutes();
 }
 

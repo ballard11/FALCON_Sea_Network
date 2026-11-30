@@ -351,8 +351,7 @@ def _stock_meta():
               "location": status("stock:sites.%s.port" % sid)} for sid, s in sorted(stock.STOCK.sites.items())]
     return {"sites": sites, "check_days": list(stock.CHECK_DAYS),
             "postures": [{"id": k, "name": p["name"], "short": p["short"],
-                          "stock": {sid: {c: t for c, t in held.items() if not c.startswith("_")}
-                                    for sid, held in p["stock"].items() if not sid.startswith("_")}}
+                          "share": {sid: v for sid, v in p["share"].items() if not sid.startswith("_")}}
                          for k, p in stock.STOCK.postures.items()],
             "needs": [{"id": k, "name": n["name"], "goal": n["goal"], "goal_name": GRAPH.ports[n["goal"]]["name"],
                        "lon": GRAPH.coords[n["goal"]][0], "lat": GRAPH.coords[n["goal"]][1],
@@ -361,18 +360,45 @@ def _stock_meta():
 
 
 STOCK_META = _stock_meta()
+# The Stock tab comes first on the cargo screen: where the cargo comes from, before how it moves.
+CARGO_META["lenses"].insert(0, {"id": "stock", "label": "Where from: prepositioned stock", "short": "Stock",
+                                "note": "The need on the left met from each stock posture: where the stock is held. "
+                                        "A site inside an area of denial is cut off. Nothing is chosen."})
+CARGO_META["stock"] = STOCK_META
 
 
 def find_postures(body):
     """One need met from several stock postures, side by side (stock.py), in the
-    situation in "areas" and "wez"."""
+    situation in "areas" and "wez" and, when "base" ({"areas", "wez"}) is given, in the
+    baseline's too. The need is "need" (an id in stock_sites.json) or the screen's own:
+    "to" (a port id) and "cargo" ([{"class", "short_tons"}])."""
     need = body.get("need")
-    if need not in stock.STOCK.needs:
+    if need is None:
+        goal = body.get("to")
+        if goal not in GRAPH.ports:
+            raise BadRequest("to must be a port id.")
+        cargo = parse_cargo(body)
+        if not cargo:
+            raise BadRequest("cargo must list at least one class with short tons.")
+        need = {"name": None, "goal": goal, "cargo": {c["class"]: c["short_tons"] for c in cargo}}
+    elif need not in stock.STOCK.needs:
         raise BadRequest("need must be one of: " + ", ".join(stock.STOCK.needs) + ".")
     ids = body.get("postures") or list(stock.STOCK.postures)
     if not (isinstance(ids, list) and 1 <= len(ids) <= 6 and all(i in stock.STOCK.postures for i in ids)):
         raise BadRequest("postures must be a list of 1 to 6 of: " + ", ".join(stock.STOCK.postures) + ".")
-    return stock.compare_postures(PLANNER, need, ids, parse_areas(body.get("areas")), parse_areas(body.get("wez")))
+    known = comparisons.LIFT.counts()
+    lift = body.get("lift") or None
+    if lift is not None and not (isinstance(lift, dict) and all(
+            k in known and isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 1000 for k, v in lift.items())):
+        raise BadRequest("lift must be {type: count}, counts 0 to 1,000, types: " + ", ".join(known) + ".")
+    t0 = time.perf_counter()
+    out = stock.compare_postures(PLANNER, need, ids, parse_areas(body.get("areas")), parse_areas(body.get("wez")), lift)
+    base = body.get("base")
+    if isinstance(base, dict):
+        out["base"] = stock.compare_postures(PLANNER, need, ids, parse_areas(base.get("areas")),
+                                             parse_areas(base.get("wez")), lift)
+    out["ms"] = round((time.perf_counter() - t0) * 1000)
+    return out
 
 
 JS = "application/javascript"

@@ -191,6 +191,11 @@
   .tile b { display: block; font-size: 19px; font-weight: 600; }
   .tile i { display: block; font-style: normal; font-size: 11px; color: var(--dim); }
   .late { color: #f3b4aa; } .ok { color: #7fe0b6; }
+  .bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 8px; }
+  .bars span { display: block; font-size: 11px; color: var(--dim); } .bars b { font-size: 15px; }
+  .bars i { display: block; font-style: normal; font-size: 11px; color: var(--dim); }
+  .bars .track { height: 6px; background: #0e151b; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+  .bars .track div { height: 100%; background: var(--origin); }
   .limitby { font-size: 12.5px; margin-top: 6px; } .limitby .k { color: var(--dim); }
   .sec { display: flex; justify-content: space-between; gap: 8px; margin: 14px 0 3px; font-size: 11px; letter-spacing: .04em;
          text-transform: uppercase; color: var(--dim); }
@@ -324,7 +329,7 @@
     <div class="mapbox">
     <svg id="svg" preserveAspectRatio="xMidYMid meet" aria-label="Map of sea routes">
       <rect id="ocean" fill="var(--ocean)"/>
-      <g id="land"></g><g id="nodes"></g><g id="base"></g><g id="areas"></g><g id="routes"></g><g id="draft"></g><g id="marks"></g><g id="hover"></g>
+      <g id="land"></g><g id="nodes"></g><g id="base"></g><g id="areas"></g><g id="routes"></g><g id="stock"></g><g id="draft"></g><g id="marks"></g><g id="hover"></g>
     </svg>
     <div class="tools"><button id="fit">Fit routes</button><button id="world">World</button><span class="gap"></span>
       <button id="showPorts" class="layer" title="Medium and Large harbors outside mainland China, and ports the World Port Index doesn't size. Bigger dot = bigger harbor, as rated in NGA's World Port Index. The rating doesn't track military importance: Diego Garcia is Very Small."><span class="dot"></span><span id="portCount">Ports</span></button>
@@ -352,6 +357,7 @@
 <script src="/js/compare.js"></script>
 <script src="/js/plan.js"></script>
 <script src="/js/whatifs.js"></script>
+<script src="/js/stock.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

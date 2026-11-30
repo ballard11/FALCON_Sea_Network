@@ -413,8 +413,7 @@ def stock_part(C, rng, moves, pool):
                 drawn = sum(x["tons"] for x in c["draws"])
                 C.check("stock", "drawn plus unmet is the need", abs(drawn + c["unmet_st"] - c["need_st"]) < 1e-6,
                         "%s %s Class %s: %s + %s vs %s" % (tag, p["id"], c["class"], drawn, c["unmet_st"], c["need_st"]))
-                held = sum(t.get(c["class"], 0) for t in S.postures[p["id"]]["stock"].values())
-                if held >= c["need_st"] and not c["cannot"]:
+                if not c["cannot"]:
                     C.check("stock", "stock that covers the need completes it", c["complete"] is not None and not c["unmet_st"],
                             "%s %s Class %s" % (tag, p["id"], c["class"]))
                 if c["complete"] is not None:
@@ -427,6 +426,24 @@ def stock_part(C, rng, moves, pool):
                     if used and n >= len(used):
                         C.check("stock", "a posture's sites share one fleet", sum(used) == n,
                                 "%s %s Class %s %s: %s of %s" % (tag, p["id"], c["class"], t, used, n))
+
+
+def stock_denial(C, rng, moves, pool):
+    """An area of denial over a stock site cuts it off: its share is drawn from nowhere."""
+    import stock
+    S = stock.STOCK
+    need = dict(S.needs[next(iter(S.needs))])
+    for pid, posture in S.postures.items():
+        for sid in [k for k in posture["share"] if not k.startswith("_")]:
+            lon, lat = G.coords[S.sites[sid]["port"]]
+            area = server.parse_areas([{"type": "circle", "center": [lon, lat], "radius_nm": 30}])
+            r = stock.compare_postures(P, need, [pid], area)["postures"][0]
+            tag = "%s with %s denied" % (pid, sid)
+            C.check("stock", "a denied site is cut off", sid in [x["site"] for x in r["cut_off"]], tag)
+            C.check("stock", "a cut-off site gives nothing",
+                    all(x["site"] != sid for c in r["classes"] for x in c["draws"] if x["tons"]), tag)
+            if posture["share"][sid] >= 1:
+                C.check("stock", "losing the only site leaves the need unmet", r["complete"] is None, tag)
 
 
 def main():
@@ -443,7 +460,7 @@ def main():
     C = Checks()
     started = time.perf_counter()
     for name, part, pool in (("planner", planner, region), ("closure", closure, region_big), ("plan", plan, region_big),
-                             ("sides", sides, region_big), ("stock", stock_part, region_big), ("data", data, None)):
+                             ("sides", sides, region_big), ("stock", stock_part, region_big), ("stock", stock_denial, None), ("data", data, None)):
         t = time.perf_counter()
         part(C, rng, a.moves, pool)
         print("  %-8s %5d checks, %d failed  (%.0f s)" % (name, C.ran[name], sum(v for (p, _), v in C.failed.items() if p == name),

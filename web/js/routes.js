@@ -77,6 +77,7 @@ function drawMarks() {
     }
   }
   for (const [id, colour, role] of [[currentFrom, "var(--origin)", "Origin"], [currentTo, "var(--dest)", "Destination"]]) {
+    if (role === "Origin" && appMode === "cargo" && lens === "stock") continue;
     const p = byId[id];
     if (!p) continue;
     const [x, y] = projection([p.lon, p.lat]);

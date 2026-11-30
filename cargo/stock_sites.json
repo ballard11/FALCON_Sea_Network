@@ -142,23 +142,18 @@
   },
 
   "postures": {
-    "_note": "A posture is where the same stock sits: short tons of each class at each site, overriding the sites' own stock_st. Postures compared side by side hold the same total, so only the placement differs.",
+    "_note": "A posture is where the stock for a need is held: the share at each site (shares add up to 1). Every class of the need is held in those shares, so a posture works for any need on the screen; only the placement differs between postures. A site inside an area of denial is cut off, and its share with it.",
     "concentrated": {
       "name": "Concentrated: all on the Guam prepositioning ships",
       "short": "Concentrated",
-      "stock": {"mpsron3_guam": {"I": 1500, "III": 3000, "V": 3000, "IX": 500}},
-      "_sources": {"stock": {"status": "illustrative", "source": "Chosen for the demo: one site holding the whole need"}}
+      "share": {"mpsron3_guam": 1.0},
+      "_sources": {"share": {"status": "illustrative", "source": "Chosen for the demo: one site holding the whole need"}}
     },
     "spread_ashore": {
       "name": "Spread ashore: Guam, Subic, Darwin and Okinawa",
       "short": "Spread ashore",
-      "stock": {
-        "wrm_andersen": {"I": 375, "III": 750, "V": 750, "IX": 125},
-        "usmc_subic": {"I": 375, "III": 750, "V": 750, "IX": 125},
-        "darwin_hub": {"I": 375, "III": 750, "V": 750, "IX": 125},
-        "wrm_kadena": {"I": 375, "III": 750, "V": 750, "IX": 125}
-      },
-      "_sources": {"stock": {"status": "illustrative", "source": "Chosen for the demo: the same total split evenly over four sites ashore, after the dispersal argued in Kidd, Olsen and Bharathwaj, 'Shattering the Strike', The Defence Horizon Journal, 2 Nov 2026"}}
+      "share": {"wrm_andersen": 0.25, "usmc_subic": 0.25, "darwin_hub": 0.25, "wrm_kadena": 0.25},
+      "_sources": {"share": {"status": "illustrative", "source": "Chosen for the demo: the need split evenly over four sites ashore, after the dispersal argued in Kidd, Olsen and Bharathwaj, 'Shattering the Strike', The Defence Horizon Journal, 2 Nov 2026"}}
     }
   },
 

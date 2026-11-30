@@ -2,10 +2,12 @@
 Prepositioned stock postures (cargo/stock_sites.json). Python 3, stdlib only.
 
     from stock import STOCK, compare_postures
-    result = compare_postures(planner, "mindanao_30d", ["concentrated", "spread_ashore"])
+    result = compare_postures(planner, need, ["concentrated", "spread_ashore"], denial, wez)
 
-A posture is where stock sits: short tons of each supply class at each stock site.
-A need is a destination port and short tons by class. For each posture and class,
+A posture is where the stock for a need is held: a share at each stock site, every
+class in the same shares. A need is a destination port and short tons by class
+(the screen's What's moving, or one named in the file). A site inside an area of
+denial is cut off, and its share with it. For each posture and class,
 every site holding the class is planned to the destination as its own move
 (comparisons.plan_cells: the class's normal mode, the lift on hand, port and
 airfield rates), and the need is drawn by one stated rule: the site whose cargo
@@ -87,11 +89,19 @@ def _arrival(P, port, goal, cls, tons, denial, wez, lift, cache):
     return cache[key]
 
 
+def cut_off(P, stock, sid, denial):
+    """Is the site inside an area of denial?"""
+    return any(a.contains(P.g.coords[stock.sites[sid]["port"]]) for a in denial)
+
+
 def _class_draw(P, stock, posture, cls, need_st, goal, denial, wez, lift, cache):
-    held = [(sid, t[cls]) for sid, t in sorted(_public(posture["stock"]).items()) if t.get(cls)]
+    held = [(sid, share * need_st) for sid, share in sorted(_public(posture["share"]).items()) if share > 0]
     options, cannot = [], []
     for sid, tons in held:
         site = stock.sites[sid]
+        if cut_off(P, stock, sid, denial):
+            cannot.append({"site": sid, "short": site["short"], "why": "Inside an area of denial: cut off."})
+            continue
         first, last, c = _arrival(P, site["port"], goal, cls, min(tons, need_st), denial, wez, lift, cache)
         if first is None:
             cannot.append({"site": sid, "short": site["short"], "why": c.get("why") or "No way there with the lift on hand."})
@@ -126,11 +136,13 @@ def _class_draw(P, stock, posture, cls, need_st, goal, denial, wez, lift, cache)
             "share": share, "complete": complete}
 
 
-def compare_postures(P, need_id, posture_ids, denial=(), wez=(), lift=None, stock=None):
-    """The need met from each posture, side by side, with the same areas and lift."""
+def compare_postures(P, need, posture_ids, denial=(), wez=(), lift=None, stock=None):
+    """The need met from each posture, side by side, with the same areas and lift. need is
+    a need id from the file, or {"name", "goal", "cargo": {class: short tons}}."""
     stock = stock or STOCK
-    need = stock.needs[need_id]
-    cargo = _public(need["cargo"])
+    need_id = need if isinstance(need, str) else None
+    need = stock.needs[need] if need_id else need
+    cargo = {c: t for c, t in _public(need["cargo"]).items() if t}
     total = sum(cargo.values())
     cache, out = {}, []
     for pid in posture_ids:
@@ -139,7 +151,11 @@ def compare_postures(P, need_id, posture_ids, denial=(), wez=(), lift=None, stoc
                    for c, t in sorted(cargo.items())]
         share = {d: round(sum(x["share"][d] * x["need_st"] for x in classes) / total, 3) for d in CHECK_DAYS}
         done = [x["complete"] for x in classes]
+        lost = sorted(sid for sid in _public(posture["share"]) if cut_off(P, stock, sid, denial))
         out.append({"id": pid, "name": posture["name"], "short": posture["short"], "classes": classes,
-                    "share": share, "complete": None if None in done else max(done)})
-    return {"need": {"id": need_id, "name": need["name"], "goal": need["goal"], "cargo": cargo, "short_tons": total},
+                    "share": share, "complete": None if None in done else max(done),
+                    "held": {sid: v for sid, v in _public(posture["share"]).items()},
+                    "cut_off": [{"site": sid, "short": stock.sites[sid]["short"],
+                                 "share": _public(posture["share"]).get(sid, 0)} for sid in lost]})
+    return {"need": {"id": need_id, "name": need.get("name"), "goal": need["goal"], "cargo": cargo, "short_tons": total},
             "check_days": list(CHECK_DAYS), "postures": out}
