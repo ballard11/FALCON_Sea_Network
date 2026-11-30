@@ -144,7 +144,7 @@ def planner(C, rng, moves, pool):
 def afpam_known_answers(C):
     """Two answers worked by hand from AFPAM 10-1403, run through lift.py's own closure:
     at one working MOG, C-17s at 45 short tons move 282 short tons a day (Table 8);
-    one C-17 on a 10-hour leg flies 12.5 hours a day, so 0.625 sorties a day (Table 6)."""
+    one C-17 on a 10-hour leg flies 14.5 hours a day in a surge, so 0.725 sorties a day (Table 6)."""
     big = sorted(f for f, x in P.air.fields.items() if x["airport_type"] == "large_airport")[:2]
     plane = L.aircraft["military"]
 
@@ -167,8 +167,8 @@ def afpam_known_answers(C):
     C.check("closure", "one working MOG moves AFPAM Table 8's 282 short tons a day of C-17s",
             kind == "mog" and abs(st - 282) < 1.5, "%.1f short tons a day, held by %s" % (st, kind))
     per_day, kind = run(10.0, 1, 1001)
-    C.check("closure", "a C-17 on a 10-hour leg flies 0.625 sorties a day (AFPAM Table 6)",
-            kind == "aircraft" and abs(per_day - 0.625) < 0.002, "%.3f sorties a day, held by %s" % (per_day, kind))
+    C.check("closure", "a C-17 on a 10-hour leg flies 0.725 sorties a day at the surge rate (AFPAM Table 6)",
+            kind == "aircraft" and abs(per_day - 0.725) < 0.002, "%.3f sorties a day, held by %s" % (per_day, kind))
 
 
 def closure(C, rng, moves, pool):

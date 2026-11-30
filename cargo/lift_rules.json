@@ -63,13 +63,13 @@
       "planning_payload_st": 45,
       "ground_hours": 2.75,
       "mog_hours": 3.25,
-      "flying_hours_per_day": 12.5,
+      "flying_hours_per_day": 14.5,
       "count": 6,
       "_sources": {
         "planning_payload_st": {"status": "sourced", "source": "AFPAM 10-1403 (24 Oct 2018): 45 short tons, the average C-17 payload in Table 8 (note 4) and in the worked examples on p. 9. Table 3 gives 65 short tons as the C-17 cargo planning payload; the pamphlet's own throughput sums use 45. Read from the archive copy (the Air Force site blocks automated reads)", "url": "https://web.archive.org/web/20241228165254/https://static.e-publishing.af.mil/production/1/af_a3/publication/afpam10-1403/afpam10-1403.pdf", "checked": "2026-11-27"},
         "ground_hours": {"status": "sourced", "source": "AFPAM 10-1403 (24 Oct 2018), Table 5: C-17 wartime planning ground time for onload or offload, 2 hours 45 minutes", "url": "https://web.archive.org/web/20241228165254/https://static.e-publishing.af.mil/production/1/af_a3/publication/afpam10-1403/afpam10-1403.pdf", "checked": "2026-11-27"},
         "mog_hours": {"status": "sourced", "source": "AFPAM 10-1403 (24 Oct 2018), p. 9 airfield throughput example: 3.25 hours on the ground, giving 282.5 short tons a day per working MOG, the figure in Table 8. Table 8's note 4 says its cargo rows assume 2 hours 45 minutes, which would give 334: the pamphlet disagrees with itself, and FALCON follows its published numbers", "url": "https://web.archive.org/web/20241228165254/https://static.e-publishing.af.mil/production/1/af_a3/publication/afpam10-1403/afpam10-1403.pdf", "checked": "2026-11-27"},
-        "flying_hours_per_day": {"status": "sourced", "source": "AFPAM 10-1403 (24 Oct 2018), Table 6: C-17 utilisation, 12.5 flying hours a day sustained (14.5 in a surge). The p. 9 fleet capability example uses it the same way: payload x aircraft x 12.5 / round-trip flying time", "url": "https://web.archive.org/web/20241228165254/https://static.e-publishing.af.mil/production/1/af_a3/publication/afpam10-1403/afpam10-1403.pdf", "checked": "2026-11-27"},
+        "flying_hours_per_day": {"status": "sourced", "source": "AFPAM 10-1403 (24 Oct 2018), Table 6: C-17 utilisation, 14.5 flying hours a day in a surge (12.5 sustained). Section B, formula 6.0 note: for major wartime operations, use the wartime surge rate; FALCON's scenarios are wartime", "url": "https://web.archive.org/web/20241228165254/https://static.e-publishing.af.mil/production/1/af_a3/publication/afpam10-1403/afpam10-1403.pdf", "checked": "2026-11-27"},
         "count": {"status": "illustrative", "source": "Chosen for the demo"}
       }
     }
