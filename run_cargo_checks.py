@@ -16,7 +16,9 @@ same seed makes the same cases.
    faster; the same input gives the same answer.
 2. Closure (lift.py): the last ton never arrives before the first; more lift is
    never slower; a slower port is never faster; more cargo is never sooner; lift
-   that starts later or further away is never sooner.
+   that starts later or further away is never sooner. Two answers worked by hand
+   from AFPAM 10-1403: one working MOG moves 282 short tons a day of C-17s
+   (Table 8), and a C-17 on a 10-hour leg flies 0.625 sorties a day (Table 6).
 3. Plan (comparisons.py): the last ton of the plan is the latest class; every
    single change is listed, and each says what applying it gives; capacity
    used agrees with the limit; every figure shown has a source.
@@ -26,7 +28,8 @@ same seed makes the same cases.
    same landmass; a nearby port's sea cargo goes on by road to the destination,
    or can't go at all when there's no land between; fewer trucks are never
    sooner. Known places: Manila and Subic Bay are joined by land, Busan and
-   Subic Bay aren't.
+   Subic Bay aren't. Cargo scenarios with urgent classes run in every lens,
+   and a sea cell always goes by sea.
 5. Data (falcon_data.py): the files pass their own check, an unbroken copy
    passes, and a file broken on purpose (a figure without a source, a bad
    status, classes that disagree, a bad road figure) is caught.
@@ -36,6 +39,7 @@ Exits 1 if any check fails, listing up to three examples of each.
 import argparse
 import collections
 import contextlib
+import glob
 import io
 import json
 import os
@@ -129,7 +133,38 @@ def planner(C, rng, moves, pool):
         C.check("planner", "the same input gives the same answer", same, tag)
 
 
+def afpam_known_answers(C):
+    """Two answers worked by hand from AFPAM 10-1403, run through lift.py's own closure:
+    at one working MOG, C-17s at 45 short tons move 282 short tons a day (Table 8);
+    one C-17 on a 10-hour leg flies 12.5 hours a day, so 0.625 sorties a day (Table 6)."""
+    big = sorted(f for f, x in P.air.fields.items() if x["airport_type"] == "large_airport")[:2]
+    plane = L.aircraft["military"]
+
+    def run(hours, count, sorties, mog=None):
+        leg = {"mode": "air", "carrier": "military", "from": big[0], "to": big[1], "hours": hours}
+        key = comparisons.leg_key(leg)
+        cell = {"available": True, "mode": "air", "days": 0.0, "legs": [key]}
+        saved = dict(L.mog)
+        if mog is not None:
+            L.mog.update({t: mog for t in L.mog})
+        try:
+            L.close(P, {"x": [("V", plane["planning_payload_st"] * sorties, cell)]}, {key: leg}, {"military": count})
+        finally:
+            L.mog.clear()
+            L.mog.update(saved)
+        return (sorties - 1) / cell["closure"], cell["limit"]["kind"]
+
+    per_day, kind = run(2.0, 500, 2001, mog=1)
+    st = per_day * plane["planning_payload_st"]
+    C.check("closure", "one working MOG moves AFPAM Table 8's 282 short tons a day of C-17s",
+            kind == "mog" and abs(st - 282) < 1.5, "%.1f short tons a day, held by %s" % (st, kind))
+    per_day, kind = run(10.0, 1, 1001)
+    C.check("closure", "a C-17 on a 10-hour leg flies 0.625 sorties a day (AFPAM Table 6)",
+            kind == "aircraft" and abs(per_day - 0.625) < 0.002, "%.3f sorties a day, held by %s" % (per_day, kind))
+
+
 def closure(C, rng, moves, pool):
+    afpam_known_answers(C)
     types = list(L.counts())
     for _ in range(moves):
         o, d = rng.sample(pool, 2)
@@ -225,6 +260,26 @@ def sides(C, rng, moves, pool):
                          ("WPI-60390", "WPI-58395", False)):
         C.check("sides", "known places are joined by land, or not", land.connected(G.coords[a], G.coords[b]) == joined,
                 "%s, %s" % (G.ports[a]["name"], G.ports[b]["name"]))
+    # Cargo scenarios that mark classes urgent: the planner flies those, but every lens still needs their sea way.
+    bases = R.load_bases()
+    for path in sorted(glob.glob(os.path.join(R.HERE, "cargo_scenarios", "C*.json"))):
+        sc = R.load_scenario(path, bases)
+        if not any(item.get("priority") for item in sc["cargo"] or []):
+            continue
+        s = scenario(R.routes.resolve_port(sc["from"]), R.routes.resolve_port(sc["to"]), sc["cargo"], sc["areas"], sc["wez"])
+        s["countries"] = sc["handover_countries"]
+        for lens in comparisons.LENSES:
+            try:
+                r, err = comparisons.compare(P, lens, s), None
+            except Exception as e:                       # a crash is the failure this looks for
+                r, err = None, "%s: %s" % (type(e).__name__, e)
+            C.check("sides", "a scenario with urgent classes runs in every lens", err is None,
+                    "%s, %s: %s" % (sc["id"], lens, err))
+            for row in (r or {}).get("rows", []):
+                for col, c in row["cells"].items():
+                    if c["mode"] == "sea" and c["available"]:
+                        C.check("sides", "a sea cell goes by sea", any(k.startswith("sea|") for k in c["legs"]),
+                                "%s, %s, Class %s, %s column: %s" % (sc["id"], lens, row["class"], col, c["legs"]))
     for _ in range(moves):
         o, d = rng.sample(pool, 2)
         cargo = [dict(c, short_tons=c["short_tons"] * rng.choice([1, 5])) for c in P.default_cargo()]

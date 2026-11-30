@@ -59,9 +59,12 @@ def _flags(flags):
 
 def _ways(P, s, goal):
     """Each class's way by sea and way by air from the scenario's origin to goal:
-    ([(item, sea_cell, air_cell)], legs). Both use the planner's own rules."""
+    ([(item, sea_cell, air_cell)], legs). Both use the planner's own rules. The sea
+    way is planned with every class economic: the planner flies an urgent class, and
+    that flight is the class's air way, not its sea way."""
     g, den, wez, countries = P.g, s["denial"], s["wez"], s["countries"]
-    out = P.plan(s["origin"], goal, s["cargo"], den, wez, countries, "economic")
+    by_sea = [{k: v for k, v in item.items() if k != "priority"} for item in s["cargo"]]
+    out = P.plan(s["origin"], goal, by_sea, den, wez, countries, "economic")
     dc = g.links_in_areas(den) if den else frozenset()
     closed = {"military": dc, "commercial": dc | (g.links_in_areas(wez) if wez else frozenset())}
     legs, full = {}, {leg_key(x): x for x in out["legs"]}

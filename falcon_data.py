@@ -63,11 +63,14 @@ FIGURES = [
     ("lift:ships.*.count", "On hand, {name}", "ships"),
     ("lift:aircraft.*.planning_payload_st", "Planning payload, {name}", "short tons"),
     ("lift:aircraft.*.ground_hours", "Ground time per stop, {name}", "hours"),
+    ("lift:aircraft.*.mog_hours", "Time holding a parking spot, {name}", "hours"),
+    ("lift:aircraft.*.flying_hours_per_day", "Flying hours a day, {name}", "hours"),
     ("lift:aircraft.*.count", "On hand, {name}", "aircraft"),
     ("lift:plan.normal_mode.*", "Normal mode, Class {key}", ""),
     ("lift:plan.fuel_lb_per_gal", "Fuel weight", "lb a gallon"),
     ("lift:ports.rate_st_per_day.*", "Port rate, {key} harbor", "short tons a day"),
     ("lift:airfields.working_mog.*", "Working MOG, {key}", "aircraft at once"),
+    ("lift:airfields.queuing_efficiency", "Airfield queuing efficiency", "share of the day"),
     ("lift:road.detour_factor", "Road distance over straight-line distance", "times"),
     ("lift:road.trucks", "On hand, trucks", "trucks"),
     ("lift:road.truck_payload_st", "Load of one truck", "short tons"),
@@ -324,6 +327,14 @@ class Store:
             for t, x in _public(lift[kind]).items():
                 if not (x.get("name") and x.get("short")):
                     out.append("lift_rules.json: %s %s needs a name and a short name." % (kind, t))
+        for t, x in _public(lift["aircraft"]).items():
+            for k, high in (("ground_hours", 24), ("mog_hours", 24), ("flying_hours_per_day", 24)):
+                v = x.get(k)
+                if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 < v <= high:
+                    out.append("lift_rules.json: aircraft %s.%s must be a number above 0 and at most %s." % (t, k, high))
+        q = lift["airfields"].get("queuing_efficiency")
+        if not isinstance(q, (int, float)) or isinstance(q, bool) or not 0 < q <= 1:
+            out.append("lift_rules.json: airfields.queuing_efficiency must be above 0 and at most 1.")
         road = lift.get("road", {})
         for k, low in (("detour_factor", 1), ("trucks", 0), ("truck_payload_st", 0), ("turn_hours", 0),
                        ("coast_snap_nm", 0)):

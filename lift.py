@@ -24,7 +24,10 @@ longest of the waits that more cargo, and lift that isn't there yet, bring:
              first ship's arrival;
     by air:  the remaining sorties, flown at the lowest of what the aircraft
              there so far and the working MOG at each end can handle a day.
-             Aircraft join as they reach the loading airfield;
+             An aircraft flies round the clock up to its flying hours a day; an
+             airfield works working MOG x 24 / mog_hours x queuing efficiency
+             sorties a day (AFPAM 10-1403 Tables 6 and 8). Aircraft join as they
+             reach the loading airfield;
     on by land: when a sea cell lands at a port short of the destination (its
              "onward": {"from", "to", "nm", "hours"}, see comparisons.by_port),
              trucks shuttle the cargo on. The road works like a port: all the
@@ -80,6 +83,7 @@ class Lift:
         self.normal_mode = _public(rules["plan"]["normal_mode"])
         self.fuel_lb_per_gal = rules["plan"]["fuel_lb_per_gal"]
         self.mog = rules["airfields"]["working_mog"]
+        self.queuing = rules["airfields"]["queuing_efficiency"]
         self.road = _public(rules["road"])
 
     @classmethod
@@ -118,9 +122,10 @@ class Lift:
     def summary(self):
         return {"ships": {t: {k: s[k] for k in ("name", "short", "classes", "capacity_st", "count", "carrier")}
                           for t, s in self.ships.items()},
-                "aircraft": {t: {k: a[k] for k in ("name", "short", "planning_payload_st", "ground_hours", "count")}
+                "aircraft": {t: {k: a[k] for k in ("name", "short", "planning_payload_st", "ground_hours", "mog_hours",
+                                                   "flying_hours_per_day", "count")}
                              for t, a in self.aircraft.items()},
-                "port_rate_st_per_day": self.port_rate, "working_mog": self.mog,
+                "port_rate_st_per_day": self.port_rate, "working_mog": self.mog, "queuing_efficiency": self.queuing,
                 "normal_mode": self.normal_mode, "fuel_lb_per_gal": self.fuel_lb_per_gal, "road": self.road}
 
     def road_rate(self, hours_one_way):
@@ -307,12 +312,19 @@ class Lift:
             fly_h = sum(x["hours"] for x in flights)
             o, d = flights[0]["from"], flights[-1]["to"]
             fleet = self._planes_at(P, carrier, o, groups, arrivals)
-            each = 24 / (2 * fly_h + 2 * plane["ground_hours"])        # sorties a day one aircraft flies
+            # Sorties a day one aircraft flies: round the clock, but never more flying than its
+            # utilisation rate allows (AFPAM 10-1403 Table 6).
+            each = 24 / (2 * fly_h + 2 * plane["ground_hours"])
+            if fly_h:
+                each = min(each, plane["flying_hours_per_day"] / (2 * fly_h))
             types = {"origin": air.fields[o]["airport_type"], "goal": air.fields[d]["airport_type"]}
-            mog = {k: self.mog.get(t, 1) * 24 / plane["ground_hours"] for k, t in types.items()}
+            # Sorties a day an airfield works: its parking spots turned over, less queuing (AFPAM Table 8).
+            mog = {k: self.mog.get(t, 1) * 24 / plane["mog_hours"] * self.queuing for k, t in types.items()}
             cap_key = min(mog, key=mog.get)
             u["figures"].update({"lift:aircraft.%s.planning_payload_st" % carrier, "lift:aircraft.%s.ground_hours" % carrier,
-                                 "lift:aircraft.%s.count" % carrier, "air:aircraft.%s.cruise_kt" % carrier})
+                                 "lift:aircraft.%s.mog_hours" % carrier, "lift:aircraft.%s.flying_hours_per_day" % carrier,
+                                 "lift:aircraft.%s.count" % carrier, "air:aircraft.%s.cruise_kt" % carrier,
+                                 "lift:airfields.queuing_efficiency"})
             u["figures"].update("lift:airfields.working_mog." + t for t in types.values() if t in self.mog)
             lift = {"kind": "aircraft", "type": carrier, "name": plane["name"], "count": len(fleet), "sorties": sorties,
                     "planning_payload_st": plane["planning_payload_st"], "pool_st": tons}
