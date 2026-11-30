@@ -1,0 +1,37 @@
+{
+  "id": "D3",
+  "demo": true,
+  "lens": "stock",
+  "due": 7,
+  "name": "Demo 3: your pick",
+  "purpose": "The same need, with nothing closed. Ask the room what to lose: click + Add what-if, choose Area of denial or WEZ, and draw it. Every tab answers for the new situation against Start. Quantities, sites and postures are illustrative.",
+  "from": "Apra Harbor",
+  "to": "Cagayan De Oro",
+  "areas": [],
+  "cargo": [
+    {
+      "class": "I",
+      "short_tons": 1500
+    },
+    {
+      "class": "III",
+      "short_tons": 3000
+    },
+    {
+      "class": "V",
+      "short_tons": 3000
+    },
+    {
+      "class": "IX",
+      "short_tons": 500
+    }
+  ],
+  "expect": {
+    "mode": {
+      "*": "sea"
+    },
+    "plan": {
+      "*": "commercial"
+    }
+  }
+}

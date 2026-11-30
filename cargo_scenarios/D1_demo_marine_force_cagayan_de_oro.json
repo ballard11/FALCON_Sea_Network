@@ -1,0 +1,37 @@
+{
+  "id": "D1",
+  "demo": true,
+  "lens": "stock",
+  "due": 7,
+  "name": "Demo 1: a Marine force at Cagayan de Oro, 30 days",
+  "purpose": "The need: food, fuel, ammunition and repair parts for a Marine force at Cagayan de Oro, Mindanao, for 30 days, in by day 7. The Stock tab shows where it could come from: everything on the Guam prepositioning ships, or spread ashore over Guam, Subic, Darwin and Okinawa. The Plan tab shows the move from Guam. Quantities, sites and postures are illustrative.",
+  "from": "Apra Harbor",
+  "to": "Cagayan De Oro",
+  "areas": [],
+  "cargo": [
+    {
+      "class": "I",
+      "short_tons": 1500
+    },
+    {
+      "class": "III",
+      "short_tons": 3000
+    },
+    {
+      "class": "V",
+      "short_tons": 3000
+    },
+    {
+      "class": "IX",
+      "short_tons": 500
+    }
+  ],
+  "expect": {
+    "mode": {
+      "*": "sea"
+    },
+    "plan": {
+      "*": "commercial"
+    }
+  }
+}

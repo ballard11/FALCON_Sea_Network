@@ -317,8 +317,9 @@ def cargo_scenarios():
         if frm and to:
             out.append({"id": s["id"], "name": s["name"], "purpose": s.get("purpose", ""), "from": frm, "to": to,
                         "areas": s.get("areas", base.get("areas", [])), "wez": s.get("wez", []),
-                        "cargo": s.get("cargo") or PLANNER.default_cargo(), "priority": s.get("priority", "economic")})
-    return out
+                        "cargo": s.get("cargo") or PLANNER.default_cargo(), "priority": s.get("priority", "economic"),
+                        "demo": bool(s.get("demo")), "lens": s.get("lens"), "due": s.get("due")})
+    return sorted(out, key=lambda x: not x["demo"])      # the demo scenarios first; the rest in file order
 
 
 CARGO_META = {

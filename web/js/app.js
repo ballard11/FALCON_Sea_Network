@@ -105,6 +105,8 @@ function loadScenario(id) {
   for (const c of meta.classes) el("cls-" + c.id).checked = false;
   for (const item of sc.cargo) { el("cls-" + item.class).checked = true; tons[item.class] = item.short_tons; }
   showTons();
+  if (sc.due) { due = sc.due; el("due").value = due; }
+  if (sc.lens && meta.lenses.some(l => l.id === sc.lens)) { lens = sc.lens; openPosture = null; }
   setMode(null); drawAreas(); go(true);
 }
 
@@ -272,7 +274,7 @@ async function boot() {
   };
   el("tglLeft").onclick = () => panel("left", "tglLeft", "‹ Scenario", "Scenario ›");
   el("tglRight").onclick = () => panel("right", "tglRight", "Results ›", "‹ Results");
-  for (const sc of meta.scenarios) el("scenario").appendChild(new Option(`${sc.id} · ${sc.name}`, sc.id));
+  for (const sc of meta.scenarios) el("scenario").appendChild(new Option(sc.demo ? sc.name : `${sc.id} · ${sc.name}`, sc.id));
   el("scenario").onchange = () => loadScenario(el("scenario").value);
   el("modeRoutes").onclick = () => appMode !== "routes" && setAppMode("routes");
   el("modeCargo").onclick = () => appMode !== "cargo" && setAppMode("cargo");

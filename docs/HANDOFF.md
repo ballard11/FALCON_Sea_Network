@@ -77,7 +77,7 @@ FALCON compares options. It doesn't predict, optimise or give probabilities.
 
 ## Next, for the demo
 
-1. Three named demo scenarios at the top of the scenario list: a Marine force at Cagayan de Oro; Lose Guam; the audience's pick.
+1. Done: three demo scenarios at the top of the scenario list (`cargo_scenarios/D1` to `D3`): a Marine force at Cagayan de Oro; Lose Guam; your pick. Each sets arrive by D+7 and opens on the Stock tab.
 2. A warning-time setting on a loss: with warning, the prepositioning ships sail out first and still deliver.
 3. Click through all three turns as Joe, Mike and Sean would. Fix anything that surprises.
 4. The closing slide, "what another 3 months unlocks", is in the Program Hub (2026 plan tab).

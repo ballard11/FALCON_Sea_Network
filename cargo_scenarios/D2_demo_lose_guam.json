@@ -1,0 +1,41 @@
+{
+  "id": "D2",
+  "demo": true,
+  "lens": "stock",
+  "due": 7,
+  "name": "Demo 2: lose Guam",
+  "purpose": "The same need, with Guam lost: What-if 1 closes a 50 nm circle around Guam to everyone, against a Start with nothing closed. Stock inside it is cut off. The concentrated posture loses everything; the spread posture loses Guam's quarter. Saipan, about 120 nm north, is outside the circle. Quantities, sites and postures are illustrative.",
+  "from": "Apra Harbor",
+  "to": "Cagayan De Oro",
+  "areas": [
+    {
+      "type": "circle",
+      "center": [
+        144.75,
+        13.5
+      ],
+      "radius_nm": 50
+    }
+  ],
+  "cargo": [
+    {
+      "class": "I",
+      "short_tons": 1500
+    },
+    {
+      "class": "III",
+      "short_tons": 3000
+    },
+    {
+      "class": "V",
+      "short_tons": 3000
+    },
+    {
+      "class": "IX",
+      "short_tons": 500
+    }
+  ],
+  "expect": {
+    "blocked_contains": "inside an area of denial"
+  }
+}
